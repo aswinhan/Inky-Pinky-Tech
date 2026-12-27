@@ -19,6 +19,7 @@ import { PostEditorView } from "@/features/admin-posts/components/PostEditorView
 import { PostsLedgerView } from "@/features/admin-posts/components/PostsLedgerView";
 import { MediaVaultView } from "@/features/admin-media/components/MediaVaultView";
 import { SeoRedirectsView } from "@/features/admin-seo/components/SeoRedirectsView";
+import { TaxonomyManagerView } from "@/features/admin-taxonomy/components/TaxonomyManagerView";
 import { ADMIN_ACCESS_ROLES, canEditContent, hasAnyRole, RoleId } from "@/lib/auth";
 import { server } from "@/test/server";
 
@@ -244,6 +245,42 @@ describe("Split Markdown Editor — 409 Concurrency.Conflict Recovery", () => {
           rowVersion: "v1-token",
         }),
       ),
+      http.get("/api/v1/publishing/categories", () =>
+        HttpResponse.json([
+          {
+            id: "cat-1",
+            name: "Backend Engineering",
+            slug: "backend-engineering",
+            parentCategoryId: null,
+            postCount: 4,
+          },
+        ]),
+      ),
+      http.get(`/api/v1/publishing/posts/${postId}/quality-check`, () =>
+        HttpResponse.json({
+          postId,
+          passedCount: 4,
+          totalCount: 5,
+          isReadyToPublish: false,
+          wordCount: 215,
+          checks: [
+            {
+              key: "title_slug",
+              label: "Title & URL slug present",
+              passed: true,
+              severity: "Info",
+              detail: "Valid headline and canonical slug.",
+            },
+            {
+              key: "word_count",
+              label: "Minimum word count (300+ words)",
+              passed: false,
+              severity: "Warning",
+              detail: "Currently 215 words.",
+            },
+          ],
+        }),
+      ),
       http.put(`/api/v1/publishing/posts/${postId}`, () =>
         HttpResponse.json(
           {
@@ -288,6 +325,11 @@ describe("Split Markdown Editor — 409 Concurrency.Conflict Recovery", () => {
     await user.click(tipBtn);
 
     expect(await screen.findByText("Editorial tip")).toBeInTheDocument();
+
+    // Open right drawer and verify Pre-Publish Quality tab
+    const qualityBtn = screen.getByRole("button", { name: /Quality \(/i });
+    await user.click(qualityBtn);
+    expect(await screen.findByText("Pre-Publish Quality Gate")).toBeInTheDocument();
   });
 });
 
@@ -315,6 +357,12 @@ describe("Media Vault & SEO Redirects", () => {
               altText: "Linen and Navy hero diagram",
               url: "/media/hero-banner.webp",
               isSanitizedSvg: false,
+              exifStripped: true,
+              variants: [
+                { widthLabel: "300w", widthPx: 300, format: "webp", url: "/media/h-300w.webp", sizeBytes: 12000 },
+                { widthLabel: "800w", widthPx: 800, format: "webp", url: "/media/h-800w.webp", sizeBytes: 42000 },
+                { widthLabel: "1200w", widthPx: 1200, format: "webp", url: "/media/h-1200w.webp", sizeBytes: 94210 },
+              ],
               createdAtUtc: "2026-12-22T10:05:00Z",
             },
           ],
@@ -329,6 +377,13 @@ describe("Media Vault & SEO Redirects", () => {
     expect((await screen.findAllByText("architecture-flow.svg")).length).toBeGreaterThan(0);
     expect(screen.getByText("hero-banner.webp")).toBeInTheDocument();
 
+    // Select raster asset to inspect EXIF/GPS Stripped badge & WebP variants
+    await user.click(screen.getByRole("button", { name: /hero-banner\.webp/i }));
+    expect(await screen.findByText("EXIF/GPS Stripped")).toBeInTheDocument();
+    expect(screen.getByText(/300w · webp/i)).toBeInTheDocument();
+    expect(screen.getByText(/800w · webp/i)).toBeInTheDocument();
+    expect(screen.getByText(/1200w · webp/i)).toBeInTheDocument();
+
     await user.click(screen.getByRole("button", { name: "Missing Alt Text" }));
     expect(screen.getAllByText("architecture-flow.svg").length).toBeGreaterThan(0);
     expect(screen.queryByText("hero-banner.webp")).toBeNull();
@@ -336,6 +391,18 @@ describe("Media Vault & SEO Redirects", () => {
 
   it("renders SEO discovery probes and 301 redirect table", async () => {
     server.use(
+      http.get("/api/v1/discovery/seo-health", () =>
+        HttpResponse.json({
+          sitemapStatus: "Healthy",
+          rssStatus: "Healthy",
+          llmsTxtStatus: "Healthy",
+          techArticleSchemaStatus: "Valid",
+          personSchemaStatus: "Valid",
+          authorName: "Aswin Rajan",
+          authorRole: "Principal Engineer",
+          sameAsLinks: [],
+        }),
+      ),
       http.get("/api/v1/publishing/redirects", () =>
         HttpResponse.json([
           {
@@ -354,7 +421,44 @@ describe("Media Vault & SEO Redirects", () => {
 
     expect(await screen.findByText("/llms.txt")).toBeInTheDocument();
     expect(screen.getByText("/sitemap.xml")).toBeInTheDocument();
+    expect(screen.getByText("Person E-E-A-T")).toBeInTheDocument();
     expect(await screen.findByText("/posts/old-bff")).toBeInTheDocument();
     expect(screen.getByText("142")).toBeInTheDocument();
+  });
+
+  it("renders Hierarchical Categories tab in TaxonomyManagerView", async () => {
+    server.use(
+      http.get("/api/v1/publishing/series", () => HttpResponse.json([])),
+      http.get("/api/v1/publishing/tags", () => HttpResponse.json([])),
+      http.get("/api/v1/publishing/posts", () =>
+        HttpResponse.json({ items: [], nextCursor: null }),
+      ),
+      http.get("/api/v1/publishing/categories", () =>
+        HttpResponse.json([
+          {
+            id: "cat-root",
+            name: "Backend Engineering",
+            slug: "backend-engineering",
+            parentCategoryId: null,
+            postCount: 4,
+          },
+          {
+            id: "cat-child",
+            name: "EF Core 10",
+            slug: "ef-core-10",
+            parentCategoryId: "cat-root",
+            postCount: 2,
+          },
+        ]),
+      ),
+    );
+
+    const user = userEvent.setup();
+    renderWithRouterAndQuery(<TaxonomyManagerView readOnly={false} />);
+
+    await user.click(await screen.findByRole("tab", { name: "Categories" }));
+    expect(await screen.findByText("Hierarchical Category Tree")).toBeInTheDocument();
+    expect(screen.getByText("EF Core 10")).toBeInTheDocument();
+    expect(screen.getByText("/backend-engineering/ef-core-10")).toBeInTheDocument();
   });
 });

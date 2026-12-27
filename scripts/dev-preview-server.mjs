@@ -325,6 +325,49 @@ const tagsList = [
   { name: "Design Systems", slug: "design-systems", postCount: 1 },
 ];
 
+const categories = [
+  {
+    id: "11111111-aaaa-4aaa-8aaa-111111110001",
+    name: "Backend Engineering",
+    slug: "backend-engineering",
+    description: ".NET 10, SQL Server 2025, caching, and API design.",
+    parentCategoryId: null,
+    postCount: 4,
+  },
+  {
+    id: "11111111-aaaa-4aaa-8aaa-111111110002",
+    name: "EF Core 10 & Data",
+    slug: "ef-core-10-data",
+    description: "Named query filters, full-text search, and concurrency.",
+    parentCategoryId: "11111111-aaaa-4aaa-8aaa-111111110001",
+    postCount: 2,
+  },
+  {
+    id: "11111111-aaaa-4aaa-8aaa-111111110003",
+    name: "Security & Auth",
+    slug: "security-auth",
+    description: "Duende BFF, RBAC, sanitization, and fail-closed invariants.",
+    parentCategoryId: "11111111-aaaa-4aaa-8aaa-111111110001",
+    postCount: 2,
+  },
+  {
+    id: "11111111-aaaa-4aaa-8aaa-111111110004",
+    name: "Frontend Craft",
+    slug: "frontend-craft",
+    description: "React 19, Base UI, Tailwind v4 tokens, and accessibility.",
+    parentCategoryId: null,
+    postCount: 2,
+  },
+  {
+    id: "11111111-aaaa-4aaa-8aaa-111111110005",
+    name: "Design Systems",
+    slug: "design-systems",
+    description: "Material Design 3 semantic tokens and dual density.",
+    parentCategoryId: "11111111-aaaa-4aaa-8aaa-111111110004",
+    postCount: 1,
+  },
+];
+
 const staticPages = [
   {
     id: "page-about",
@@ -691,6 +734,8 @@ const mediaAssets = [
     altText: "Diagram showing UseAuthorization running before request body parsing",
     url: svgDataUri("RBAC Edge Flow", "Sanitized SVG Diagram", "#FFB020"),
     isSanitizedSvg: true,
+    exifStripped: true,
+    variants: [],
     createdAtUtc: daysAgoIso(2, 5),
   },
   {
@@ -701,6 +746,8 @@ const mediaAssets = [
     altText: "Module diagram showing PublicApi and internal module project boundaries",
     url: svgDataUri("Clean Slice Map", "5 Modules × 2 Projects", "#4ADE80"),
     isSanitizedSvg: true,
+    exifStripped: true,
+    variants: [],
     createdAtUtc: daysAgoIso(7, 4),
   },
   {
@@ -711,6 +758,12 @@ const mediaAssets = [
     altText: "HybridCache L1 memory and Redis L2 read-through topology",
     url: svgDataUri("HybridCache", "Stampede-Safe L1/L2 Reads", "#FFB020"),
     isSanitizedSvg: false,
+    exifStripped: true,
+    variants: [
+      { widthLabel: "300w", widthPx: 300, format: "webp", url: "/media/hybrid-cache-300w.webp", sizeBytes: 14200 },
+      { widthLabel: "800w", widthPx: 800, format: "webp", url: "/media/hybrid-cache-800w.webp", sizeBytes: 42800 },
+      { widthLabel: "1200w", widthPx: 1200, format: "webp", url: "/media/hybrid-cache-1200w.webp", sizeBytes: 86340 },
+    ],
     createdAtUtc: daysAgoIso(18, 1),
   },
   {
@@ -721,6 +774,12 @@ const mediaAssets = [
     altText: "Linen, Navy, and Amber 60-30-10 color palette matrix",
     url: svgDataUri("MD3 Tokens", "Linen / Navy / Amber", "#FFB020"),
     isSanitizedSvg: false,
+    exifStripped: true,
+    variants: [
+      { widthLabel: "300w", widthPx: 300, format: "webp", url: "/media/md3-tokens-300w.webp", sizeBytes: 18900 },
+      { widthLabel: "800w", widthPx: 800, format: "webp", url: "/media/md3-tokens-800w.webp", sizeBytes: 58400 },
+      { widthLabel: "1200w", widthPx: 1200, format: "webp", url: "/media/md3-tokens-1200w.webp", sizeBytes: 109200 },
+    ],
     createdAtUtc: daysAgoIso(30, 3),
   },
 ];
@@ -734,6 +793,15 @@ const inquiries = [
     message:
       "We enjoyed the Clean Slice post and would love to discuss a two-week architecture workshop for our platform team.",
     status: "New",
+    leadScore: 88,
+    company: "Contoso Cloud",
+    jobTitle: "VP Engineering",
+    originPostSlug: "clean-slice-modular-monolith-boundaries",
+    referrer: "https://linkedin.com",
+    utmSource: "linkedin",
+    utmMedium: "social",
+    utmCampaign: "dotnet10-launch",
+    autoTags: ["enterprise", "workshop", "dotnet10"],
     createdAtUtc: daysAgoIso(0, 3),
   },
   {
@@ -744,6 +812,15 @@ const inquiries = [
     message:
       "Does your TenantIsolation filter apply automatically to compiled queries or do you wrap them in a factory?",
     status: "New",
+    leadScore: 62,
+    company: "Northwind Dev",
+    jobTitle: "Staff Engineer",
+    originPostSlug: "ef-core-10-named-query-filters",
+    referrer: "https://news.ycombinator.com",
+    utmSource: "hackernews",
+    utmMedium: "referral",
+    utmCampaign: null,
+    autoTags: ["efcore", "multi-tenant"],
     createdAtUtc: daysAgoIso(1, 6),
   },
   {
@@ -754,6 +831,15 @@ const inquiries = [
     message:
       "Would you be interested in presenting a 35-minute session on safe Markdown learning directives and pre-parsing RBAC?",
     status: "Replied",
+    leadScore: 76,
+    company: "Atelier Systems",
+    jobTitle: "Principal Architect",
+    originPostSlug: "closing-pre-parsing-rbac-net10",
+    referrer: "https://x.com",
+    utmSource: "x",
+    utmMedium: "social",
+    utmCampaign: "rbac-series",
+    autoTags: ["speaking", "security"],
     createdAtUtc: daysAgoIso(4, 2),
   },
   {
@@ -764,6 +850,15 @@ const inquiries = [
     message:
       "Small note: in section 2, the sample tag array should use const strings rather than inline literals.",
     status: "Replied",
+    leadScore: 34,
+    company: "NordicGrid",
+    jobTitle: "Senior Developer",
+    originPostSlug: "hybrid-cache-redis-l2-stampede-safe",
+    referrer: "https://google.com",
+    utmSource: "organic",
+    utmMedium: "search",
+    utmCampaign: null,
+    autoTags: ["feedback"],
     createdAtUtc: daysAgoIso(9, 1),
   },
   {
@@ -773,6 +868,15 @@ const inquiries = [
     subject: "Newsletter RSS feed URL",
     message: "Just wanted to confirm where the public RSS feed will live once launched. Thanks!",
     status: "Closed",
+    leadScore: 22,
+    company: null,
+    jobTitle: null,
+    originPostSlug: "semantic-tailwind-v4-material-3",
+    referrer: "direct",
+    utmSource: null,
+    utmMedium: null,
+    utmCampaign: null,
+    autoTags: ["rss"],
     createdAtUtc: daysAgoIso(14, 4),
   },
 ];
@@ -783,6 +887,15 @@ const subscribers = [
     email: "ananya.dev@example.com",
     status: "Confirmed",
     tags: [".NET 10", "Security"],
+    autoTags: ["dotnet10", "rbac"],
+    leadScore: 85,
+    company: "Meridian Labs",
+    jobTitle: "Principal Engineer",
+    originPostSlug: "closing-pre-parsing-rbac-net10",
+    referrer: "https://linkedin.com",
+    utmSource: "linkedin",
+    utmMedium: "social",
+    utmCampaign: "rbac-series",
     confirmedAtUtc: daysAgoIso(3),
     createdAtUtc: daysAgoIso(3, 1),
   },
@@ -791,6 +904,15 @@ const subscribers = [
     email: "liam.oconnor@example.com",
     status: "Confirmed",
     tags: ["Architecture", "EF Core 10"],
+    autoTags: ["clean-slice"],
+    leadScore: 68,
+    company: "Helios Pay",
+    jobTitle: "Staff Backend Dev",
+    originPostSlug: "clean-slice-modular-monolith-boundaries",
+    referrer: "https://github.com",
+    utmSource: "github",
+    utmMedium: "readme",
+    utmCampaign: null,
     confirmedAtUtc: daysAgoIso(8),
     createdAtUtc: daysAgoIso(8, 2),
   },
@@ -799,6 +921,15 @@ const subscribers = [
     email: "kenji.sato@example.com",
     status: "Confirmed",
     tags: ["React 19", "Design Systems"],
+    autoTags: ["frontend", "md3"],
+    leadScore: 54,
+    company: "Kuro Studio",
+    jobTitle: "Design Engineer",
+    originPostSlug: "semantic-tailwind-v4-material-3",
+    referrer: "https://x.com",
+    utmSource: "x",
+    utmMedium: "social",
+    utmCampaign: null,
     confirmedAtUtc: daysAgoIso(11),
     createdAtUtc: daysAgoIso(11, 4),
   },
@@ -807,6 +938,15 @@ const subscribers = [
     email: "meera.iyer@example.com",
     status: "Pending",
     tags: ["Security"],
+    autoTags: ["security"],
+    leadScore: 31,
+    company: null,
+    jobTitle: "Software Engineer",
+    originPostSlug: "whitelisted-markdown-directives-no-mdx",
+    referrer: "https://google.com",
+    utmSource: "organic",
+    utmMedium: "search",
+    utmCampaign: null,
     confirmedAtUtc: null,
     createdAtUtc: daysAgoIso(0, 6),
   },
@@ -815,6 +955,15 @@ const subscribers = [
     email: "david.muller@example.com",
     status: "Confirmed",
     tags: [".NET 10", "Caching"],
+    autoTags: ["hybridcache"],
+    leadScore: 79,
+    company: "Alpen Cloud",
+    jobTitle: "Architect",
+    originPostSlug: "hybrid-cache-redis-l2-stampede-safe",
+    referrer: "https://news.ycombinator.com",
+    utmSource: "hackernews",
+    utmMedium: "referral",
+    utmCampaign: null,
     confirmedAtUtc: daysAgoIso(19),
     createdAtUtc: daysAgoIso(19, 3),
   },
@@ -823,6 +972,15 @@ const subscribers = [
     email: "sofia.garcia@example.com",
     status: "Pending",
     tags: ["React 19"],
+    autoTags: ["react19"],
+    leadScore: 28,
+    company: null,
+    jobTitle: null,
+    originPostSlug: "semantic-tailwind-v4-material-3",
+    referrer: "direct",
+    utmSource: null,
+    utmMedium: null,
+    utmCampaign: null,
     confirmedAtUtc: null,
     createdAtUtc: daysAgoIso(1, 2),
   },
@@ -831,6 +989,15 @@ const subscribers = [
     email: "alex.kim@example.com",
     status: "Unsubscribed",
     tags: ["Architecture"],
+    autoTags: [],
+    leadScore: 12,
+    company: null,
+    jobTitle: null,
+    originPostSlug: null,
+    referrer: null,
+    utmSource: null,
+    utmMedium: null,
+    utmCampaign: null,
     confirmedAtUtc: daysAgoIso(45),
     createdAtUtc: daysAgoIso(46),
   },
@@ -985,12 +1152,70 @@ function toPostSummary(p) {
     excerpt: p.excerpt,
     coverImageUrl: p.coverImageUrl,
     status: p.status,
+    accessTier: p.accessTier || "Public",
+    categoryId: p.categoryId || null,
+    categorySlug: p.categorySlug || null,
     readingTimeMinutes: p.readingTimeMinutes,
     seriesSlug: p.seriesSlug,
     tags: p.tags,
     publishedAtUtc: p.publishedAtUtc,
     updatedAtUtc: p.updatedAtUtc,
     hasInteractiveQuiz: p.hasInteractiveQuiz,
+  };
+}
+
+function computeQualityReport(post) {
+  const body = String(post.markdownBody || "");
+  const wordCount = body.trim().split(/\s+/).filter(Boolean).length;
+  const metaLen = String(post.seoDescription || post.excerpt || "").trim().length;
+  const openDirs = (body.match(/^:::[a-z]+/gm) || []).length;
+  const closeDirs = (body.match(/^:::$/gm) || []).length;
+  const emptyAlts = (body.match(/!\[\s*\]\([^)]+\)/g) || []).length;
+  const checks = [
+    {
+      key: "title_slug",
+      label: "Title & URL slug present",
+      passed: String(post.title || "").length >= 3 && String(post.slug || "").length >= 2,
+      severity: "Error",
+      detail: "Valid headline and canonical slug configured.",
+    },
+    {
+      key: "meta_length",
+      label: "Meta description length (50–160 chars)",
+      passed: metaLen >= 50 && metaLen <= 160,
+      severity: "Warning",
+      detail: `Currently ${metaLen} characters.`,
+    },
+    {
+      key: "directive_syntax",
+      label: "Learning directive syntax balanced",
+      passed: openDirs === closeDirs,
+      severity: "Error",
+      detail: openDirs === closeDirs ? `${openDirs} directive block(s) properly closed.` : `Unbalanced ::: blocks (${openDirs}/${closeDirs}).`,
+    },
+    {
+      key: "word_count",
+      label: "Minimum word count (300+ words)",
+      passed: wordCount >= 300,
+      severity: "Warning",
+      detail: `Currently ${wordCount} words.`,
+    },
+    {
+      key: "missing_alt",
+      label: "No images missing alt text",
+      passed: emptyAlts === 0,
+      severity: "Error",
+      detail: emptyAlts === 0 ? "All inline images include descriptive alt text." : `${emptyAlts} image(s) missing alt text.`,
+    },
+  ];
+  const passedCount = checks.filter((c) => c.passed).length;
+  return {
+    postId: post.id,
+    passedCount,
+    totalCount: checks.length,
+    isReadyToPublish: passedCount === checks.length,
+    wordCount,
+    checks,
   };
 }
 
@@ -1319,6 +1544,54 @@ async function handleRequest(req, res) {
     return;
   }
 
+  const relatedMatch = /^\/api\/v1\/discovery\/posts\/([^/]+)\/related$/.exec(pathname);
+  if (relatedMatch && method === "GET") {
+    const slug = decodeURIComponent(relatedMatch[1]);
+    const limit = Math.min(6, Math.max(1, Number(url.searchParams.get("limit") || 3)));
+    const source = posts.find((p) => p.slug === slug);
+    const sourceTags = new Set(source ? source.tags : []);
+    const candidates = posts
+      .filter((p) => p.status === "Published" && p.slug !== slug)
+      .map((p) => {
+        const sharedTagCount = p.tags.filter((t) => sourceTags.has(t)).length;
+        const ageDays = Math.max(1, (Date.now() - new Date(p.publishedAtUtc || Date.now()).getTime()) / 86_400_000);
+        const score = Number(((sharedTagCount * 2.5 + 1) / Math.log10(ageDays + 10)).toFixed(2));
+        return {
+          id: p.id,
+          title: p.title,
+          slug: p.slug,
+          excerpt: p.excerpt,
+          readingTimeMinutes: p.readingTimeMinutes,
+          accessTier: p.accessTier || "Public",
+          tags: p.tags,
+          sharedTagCount,
+          score,
+          publishedAtUtc: p.publishedAtUtc,
+        };
+      })
+      .sort((a, b) => b.score - a.score)
+      .slice(0, limit);
+    sendJson(res, 200, candidates);
+    return;
+  }
+
+  if (pathname === "/api/v1/discovery/seo-health" && method === "GET") {
+    sendJson(res, 200, {
+      sitemapStatus: "Healthy",
+      rssStatus: "Healthy",
+      llmsTxtStatus: "Healthy",
+      techArticleSchemaStatus: "Valid",
+      personSchemaStatus: "Valid",
+      authorName: "Aswin Rajan",
+      authorRole: "Principal Software Engineer",
+      sameAsLinks: [
+        "https://github.com/inkypinkytech",
+        "https://linkedin.com/in/aswinrajan",
+      ],
+    });
+    return;
+  }
+
   const publicPostMatch = /^\/api\/v1\/discovery\/posts\/([^/]+)$/.exec(pathname);
   if (publicPostMatch && method === "GET") {
     const slug = decodeURIComponent(publicPostMatch[1]);
@@ -1382,6 +1655,45 @@ async function handleRequest(req, res) {
         postCount: posts.filter((p) => p.seriesSlug === s.slug && p.status !== "Archived").length,
       })),
     );
+    return;
+  }
+
+  if (pathname === "/api/v1/publishing/categories" && method === "GET") {
+    sendJson(res, 200, categories);
+    return;
+  }
+
+  if (pathname === "/api/v1/publishing/categories" && method === "POST") {
+    const user = requireRoles(req, res, pathname, ["TenantAdmin", "ContentEditor"], "Publishing.CategoryCreate", "Category");
+    if (!user) return;
+    const body = await readJsonBody(req);
+    if (!body.name || !body.slug) {
+      sendProblem(res, 400, "Validation failed", "name and slug are required.", "VALIDATION_ERROR", pathname);
+      return;
+    }
+    const created = {
+      id: newUuid(),
+      name: String(body.name),
+      slug: String(body.slug),
+      description: body.description ? String(body.description) : null,
+      parentCategoryId: body.parentCategoryId ? String(body.parentCategoryId) : null,
+      postCount: 0,
+    };
+    categories.push(created);
+    sendJson(res, 201, created);
+    return;
+  }
+
+  const postQualityMatch = /^\/api\/v1\/publishing\/posts\/([^/]+)\/quality-check$/.exec(pathname);
+  if (postQualityMatch && method === "GET") {
+    if (!requireRoles(req, res, pathname, ["TenantAdmin", "ContentEditor", "Viewer"], "Publishing.QualityCheck", "Post")) return;
+    const id = decodeURIComponent(postQualityMatch[1]);
+    const post = posts.find((p) => p.id === id);
+    if (!post) {
+      sendProblem(res, 404, "Post not found", `Post '${id}' does not exist.`, "POST_NOT_FOUND", pathname);
+      return;
+    }
+    sendJson(res, 200, computeQualityReport(post));
     return;
   }
 

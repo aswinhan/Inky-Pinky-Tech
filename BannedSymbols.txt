@@ -1,0 +1,15 @@
+M:System.Net.Http.HttpClient.#ctor;Use IHttpClientFactory or AddSafeOutboundHttpClient instead of new HttpClient().
+M:System.Net.Http.HttpClient.#ctor(System.Net.Http.HttpMessageHandler);Use IHttpClientFactory or AddSafeOutboundHttpClient instead of new HttpClient().
+M:System.Net.Http.HttpClient.#ctor(System.Net.Http.HttpMessageHandler,System.Boolean);Use IHttpClientFactory or AddSafeOutboundHttpClient instead of new HttpClient().
+P:System.DateTime.Now;Use TimeProvider.GetLocalNow() instead of DateTime.Now.
+P:System.DateTime.UtcNow;Use TimeProvider.GetUtcNow() instead of DateTime.UtcNow.
+P:System.DateTimeOffset.Now;Use TimeProvider.GetLocalNow() instead of DateTimeOffset.Now.
+P:System.DateTimeOffset.UtcNow;Use TimeProvider.GetUtcNow() instead of DateTimeOffset.UtcNow.
+M:System.Threading.Thread.Sleep(System.Int32);Use Task.Delay with CancellationToken instead of Thread.Sleep.
+M:System.Threading.Thread.Sleep(System.TimeSpan);Use Task.Delay with CancellationToken instead of Thread.Sleep.
+N:Newtonsoft.Json;Use System.Text.Json instead of Newtonsoft.Json.
+T:System.Runtime.Serialization.Formatters.Binary.BinaryFormatter;BinaryFormatter is unsafe and banned.
+T:System.Security.Cryptography.MD5;MD5 is cryptographically broken; use SHA256 or HMACSHA256.
+T:System.Security.Cryptography.SHA1;SHA1 is cryptographically broken; use SHA256 or HMACSHA256.
+M:System.Random.#ctor;Use Random.Shared or RandomNumberGenerator instead of new Random().
+M:System.Random.#ctor(System.Int32);Use Random.Shared or RandomNumberGenerator instead of new Random().

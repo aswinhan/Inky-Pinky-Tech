@@ -81,6 +81,13 @@ describe("Audience CRM (/admin/audience)", () => {
             subject: "Architecture Workshop Request",
             message: "Would love to schedule a Clean Slice workshop.",
             status: "New",
+            leadScore: 85,
+            company: "Contoso Cloud",
+            jobTitle: "VP Engineering",
+            originPostSlug: "clean-slice-guide",
+            utmSource: "linkedin",
+            utmMedium: "social",
+            autoTags: ["enterprise"],
             createdAtUtc: "2026-12-22T09:00:00Z",
           },
         ]),
@@ -93,6 +100,13 @@ describe("Audience CRM (/admin/audience)", () => {
               email: "reader1@example.com",
               status: "Confirmed",
               tags: ["dotnet", "security"],
+              autoTags: ["dotnet10"],
+              leadScore: 82,
+              company: "Meridian Labs",
+              jobTitle: "Architect",
+              originPostSlug: "rbac-guide",
+              utmSource: "github",
+              utmMedium: "readme",
               confirmedAtUtc: "2026-12-20T10:00:00Z",
               createdAtUtc: "2026-12-19T10:00:00Z",
             },
@@ -101,6 +115,8 @@ describe("Audience CRM (/admin/audience)", () => {
               email: "pending@example.com",
               status: "Pending",
               tags: ["react"],
+              autoTags: [],
+              leadScore: 30,
               confirmedAtUtc: null,
               createdAtUtc: "2026-12-23T10:00:00Z",
             },
@@ -118,6 +134,8 @@ describe("Audience CRM (/admin/audience)", () => {
     expect(
       (await screen.findAllByText("Architecture Workshop Request")).length,
     ).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText("Score: 85 • Hot").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(/UTM: linkedin\/social/i)).toBeInTheDocument();
 
     // Add an internal note
     await user.type(
@@ -177,6 +195,10 @@ describe("RBAC & Scoped API Keys (/admin/settings/rbac)", () => {
     renderWithRouterAndQuery(<RbacSettingsView readOnly={false} />);
 
     expect(await screen.findByText("Legacy Feed Sync")).toBeInTheDocument();
+    expect(screen.getByText("Edit Own Drafts")).toBeInTheDocument();
+    expect(
+      screen.getByText("Edit/Delete Any Post (Resource Auth)"),
+    ).toBeInTheDocument();
 
     // Create new API key
     await user.click(screen.getByRole("button", { name: /Create API Key/i }));

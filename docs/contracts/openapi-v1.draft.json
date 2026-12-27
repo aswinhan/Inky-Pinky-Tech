@@ -45,6 +45,9 @@
         "operationId": "createPost",
         "tags": ["Publishing"],
         "summary": "Create a new post or page draft",
+        "parameters": [
+          { "name": "Idempotency-Key", "in": "header", "required": false, "schema": { "type": "string", "maxLength": 128 } }
+        ],
         "requestBody": {
           "required": true,
           "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CreatePostRequest" } } }
@@ -148,6 +151,91 @@
         }
       }
     },
+    "/api/v1/publishing/posts/{id}/quality-check": {
+      "get": {
+        "operationId": "getPostQualityReport",
+        "tags": ["Publishing"],
+        "summary": "Run pre-publish editorial quality gate checks",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pre-publish editorial quality report",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EditorialQualityReportDto" } } }
+          },
+          "404": { "$ref": "#/components/responses/ProblemDetailsResponse" }
+        }
+      }
+    },
+    "/api/v1/publishing/categories": {
+      "get": {
+        "operationId": "listCategories",
+        "tags": ["Publishing"],
+        "summary": "List hierarchical categories",
+        "responses": {
+          "200": {
+            "description": "Hierarchical categories",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/CategoryDto" } }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createCategory",
+        "tags": ["Publishing"],
+        "summary": "Create a category node",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CreateCategoryRequest" } } }
+        },
+        "responses": {
+          "201": {
+            "description": "Category created",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CategoryDto" } } }
+          },
+          "400": { "$ref": "#/components/responses/ProblemDetailsResponse" },
+          "403": { "$ref": "#/components/responses/ProblemDetailsResponse" }
+        }
+      }
+    },
+    "/api/v1/publishing/categories/{id}": {
+      "put": {
+        "operationId": "updateCategory",
+        "tags": ["Publishing"],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UpdateCategoryRequest" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Category updated",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CategoryDto" } } }
+          },
+          "400": { "$ref": "#/components/responses/ProblemDetailsResponse" },
+          "403": { "$ref": "#/components/responses/ProblemDetailsResponse" },
+          "404": { "$ref": "#/components/responses/ProblemDetailsResponse" }
+        }
+      },
+      "delete": {
+        "operationId": "deleteCategory",
+        "tags": ["Publishing"],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "204": { "description": "Category deleted" },
+          "403": { "$ref": "#/components/responses/ProblemDetailsResponse" },
+          "404": { "$ref": "#/components/responses/ProblemDetailsResponse" }
+        }
+      }
+    },
     "/api/v1/publishing/series": {
       "get": {
         "operationId": "listSeries",
@@ -231,6 +319,9 @@
       "post": {
         "operationId": "uploadMediaAsset",
         "tags": ["Media"],
+        "parameters": [
+          { "name": "Idempotency-Key", "in": "header", "required": false, "schema": { "type": "string", "maxLength": 128 } }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -362,6 +453,40 @@
           },
           "301": { "description": "Permanent redirect to current slug" },
           "404": { "$ref": "#/components/responses/ProblemDetailsResponse" }
+        }
+      }
+    },
+    "/api/v1/discovery/posts/{slug}/related": {
+      "get": {
+        "operationId": "getRelatedPosts",
+        "tags": ["Discovery"],
+        "summary": "Algorithmic related posts (weighted tag intersection + log time decay)",
+        "parameters": [
+          { "name": "slug", "in": "path", "required": true, "schema": { "type": "string", "maxLength": 160 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 6, "default": 3 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ranked related posts",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/RelatedPostSummaryDto" } }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/discovery/seo-health": {
+      "get": {
+        "operationId": "getSeoHealthSummary",
+        "tags": ["Discovery"],
+        "summary": "SEO & Author E-E-A-T Person JSON-LD health status",
+        "responses": {
+          "200": {
+            "description": "SEO health summary",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SeoHealthSummaryDto" } } }
+          }
         }
       }
     },
@@ -522,6 +647,10 @@
           }
         }
       },
+      "AccessTier": {
+        "type": "string",
+        "enum": ["Public", "SubscribersOnly", "Premium"]
+      },
       "PostStatus": {
         "type": "string",
         "enum": ["Draft", "Scheduled", "Published", "Archived"]
@@ -536,6 +665,9 @@
           "excerpt": { "type": "string" },
           "coverImageUrl": { "type": ["string", "null"] },
           "status": { "$ref": "#/components/schemas/PostStatus" },
+          "accessTier": { "$ref": "#/components/schemas/AccessTier" },
+          "categoryId": { "type": ["string", "null"], "format": "uuid" },
+          "categorySlug": { "type": ["string", "null"] },
           "readingTimeMinutes": { "type": "integer" },
           "seriesSlug": { "type": ["string", "null"] },
           "tags": { "type": "array", "items": { "type": "string" } },
@@ -594,7 +726,9 @@
           "excerpt": { "type": "string", "minLength": 10, "maxLength": 320 },
           "markdownBody": { "type": "string", "minLength": 1 },
           "tags": { "type": "array", "items": { "type": "string" } },
-          "seriesSlug": { "type": ["string", "null"] }
+          "seriesSlug": { "type": ["string", "null"] },
+          "categoryId": { "type": ["string", "null"], "format": "uuid" },
+          "accessTier": { "$ref": "#/components/schemas/AccessTier" }
         }
       },
       "UpdatePostRequest": {
@@ -609,7 +743,96 @@
           "seoTitle": { "type": ["string", "null"], "maxLength": 160 },
           "seoDescription": { "type": ["string", "null"], "maxLength": 320 },
           "tags": { "type": "array", "items": { "type": "string" } },
+          "categoryId": { "type": ["string", "null"], "format": "uuid" },
+          "accessTier": { "$ref": "#/components/schemas/AccessTier" },
           "rowVersion": { "type": "string" }
+        }
+      },
+      "EditorialQualityCheckDto": {
+        "type": "object",
+        "required": ["key", "label", "passed", "detail"],
+        "properties": {
+          "key": { "type": "string" },
+          "label": { "type": "string" },
+          "passed": { "type": "boolean" },
+          "severity": { "type": "string", "enum": ["Info", "Warning", "Error"] },
+          "detail": { "type": "string" }
+        }
+      },
+      "EditorialQualityReportDto": {
+        "type": "object",
+        "required": ["postId", "passedCount", "totalCount", "isReadyToPublish", "wordCount", "checks"],
+        "properties": {
+          "postId": { "type": "string", "format": "uuid" },
+          "passedCount": { "type": "integer" },
+          "totalCount": { "type": "integer" },
+          "isReadyToPublish": { "type": "boolean" },
+          "wordCount": { "type": "integer" },
+          "checks": { "type": "array", "items": { "$ref": "#/components/schemas/EditorialQualityCheckDto" } }
+        }
+      },
+      "CategoryDto": {
+        "type": "object",
+        "required": ["id", "name", "slug", "postCount"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "name": { "type": "string" },
+          "slug": { "type": "string" },
+          "description": { "type": ["string", "null"] },
+          "parentCategoryId": { "type": ["string", "null"], "format": "uuid" },
+          "postCount": { "type": "integer" }
+        }
+      },
+      "CreateCategoryRequest": {
+        "type": "object",
+        "required": ["name", "slug"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+          "slug": { "type": "string", "minLength": 2, "maxLength": 80 },
+          "description": { "type": ["string", "null"], "maxLength": 240 },
+          "parentCategoryId": { "type": ["string", "null"], "format": "uuid" }
+        }
+      },
+      "UpdateCategoryRequest": {
+        "type": "object",
+        "required": ["name", "slug"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+          "slug": { "type": "string", "minLength": 2, "maxLength": 80 },
+          "description": { "type": ["string", "null"], "maxLength": 240 },
+          "parentCategoryId": { "type": ["string", "null"], "format": "uuid" }
+        }
+      },
+      "RelatedPostSummaryDto": {
+        "type": "object",
+        "required": ["id", "title", "slug", "excerpt", "readingTimeMinutes", "tags", "score"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "title": { "type": "string" },
+          "slug": { "type": "string" },
+          "excerpt": { "type": "string" },
+          "readingTimeMinutes": { "type": "integer" },
+          "accessTier": { "$ref": "#/components/schemas/AccessTier" },
+          "tags": { "type": "array", "items": { "type": "string" } },
+          "sharedTagCount": { "type": "integer" },
+          "score": { "type": "number" },
+          "publishedAtUtc": { "type": ["string", "null"], "format": "date-time" }
+        }
+      },
+      "SeoHealthSummaryDto": {
+        "type": "object",
+        "required": ["sitemapStatus", "rssStatus", "llmsTxtStatus", "techArticleSchemaStatus", "personSchemaStatus", "authorName"],
+        "properties": {
+          "sitemapStatus": { "type": "string", "enum": ["Healthy", "Degraded"] },
+          "rssStatus": { "type": "string", "enum": ["Healthy", "Degraded"] },
+          "llmsTxtStatus": { "type": "string", "enum": ["Healthy", "Degraded"] },
+          "techArticleSchemaStatus": { "type": "string", "enum": ["Valid", "Missing"] },
+          "personSchemaStatus": { "type": "string", "enum": ["Valid", "Incomplete", "Missing"] },
+          "authorName": { "type": "string" },
+          "authorRole": { "type": ["string", "null"] },
+          "sameAsLinks": { "type": "array", "items": { "type": "string" } }
         }
       },
       "PublishPostRequest": {
@@ -673,6 +896,17 @@
           "targetPath": { "type": "string", "maxLength": 256 }
         }
       },
+      "MediaVariantDto": {
+        "type": "object",
+        "required": ["widthLabel", "widthPx", "format", "url", "sizeBytes"],
+        "properties": {
+          "widthLabel": { "type": "string", "enum": ["300w", "800w", "1200w"] },
+          "widthPx": { "type": "integer" },
+          "format": { "type": "string", "enum": ["webp"] },
+          "url": { "type": "string" },
+          "sizeBytes": { "type": "integer" }
+        }
+      },
       "MediaAssetDto": {
         "type": "object",
         "required": ["id", "fileName", "contentType", "sizeBytes", "url", "createdAtUtc"],
@@ -684,6 +918,8 @@
           "altText": { "type": ["string", "null"] },
           "url": { "type": "string" },
           "isSanitizedSvg": { "type": "boolean" },
+          "exifStripped": { "type": "boolean" },
+          "variants": { "type": "array", "items": { "$ref": "#/components/schemas/MediaVariantDto" } },
           "createdAtUtc": { "type": "string", "format": "date-time" }
         }
       },
@@ -707,6 +943,15 @@
           "email": { "type": "string", "format": "email" },
           "status": { "$ref": "#/components/schemas/SubscriberStatus" },
           "tags": { "type": "array", "items": { "type": "string" } },
+          "autoTags": { "type": "array", "items": { "type": "string" } },
+          "leadScore": { "type": "integer" },
+          "company": { "type": ["string", "null"] },
+          "jobTitle": { "type": ["string", "null"] },
+          "originPostSlug": { "type": ["string", "null"] },
+          "referrer": { "type": ["string", "null"] },
+          "utmSource": { "type": ["string", "null"] },
+          "utmMedium": { "type": ["string", "null"] },
+          "utmCampaign": { "type": ["string", "null"] },
           "confirmedAtUtc": { "type": ["string", "null"], "format": "date-time" },
           "createdAtUtc": { "type": "string", "format": "date-time" }
         }
@@ -749,6 +994,15 @@
           "subject": { "type": "string" },
           "message": { "type": "string" },
           "status": { "$ref": "#/components/schemas/InquiryStatus" },
+          "leadScore": { "type": "integer" },
+          "company": { "type": ["string", "null"] },
+          "jobTitle": { "type": ["string", "null"] },
+          "originPostSlug": { "type": ["string", "null"] },
+          "referrer": { "type": ["string", "null"] },
+          "utmSource": { "type": ["string", "null"] },
+          "utmMedium": { "type": ["string", "null"] },
+          "utmCampaign": { "type": ["string", "null"] },
+          "autoTags": { "type": "array", "items": { "type": "string" } },
           "createdAtUtc": { "type": "string", "format": "date-time" }
         }
       },

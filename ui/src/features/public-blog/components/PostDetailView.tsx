@@ -10,7 +10,9 @@ import {
   Eye,
   Heart,
   Layers,
+  Lock,
   Share2,
+  Sparkles,
 } from "lucide-react";
 import { $api } from "@/api/client";
 import { Badge } from "@/components/ui/badge";
@@ -18,8 +20,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { QueryView } from "@/components/feedback/QueryView";
 import { cn } from "@/lib/cn";
 import {
+  type AccessTier,
   formatPublishedDate,
   publicPostBySlugQueryOptions,
+  publicRelatedPostsQueryOptions,
 } from "../api/queries";
 import { extractTocHeadings, parseMarkdownToAst } from "../lib/markdown-ast";
 import { MarkdownArticleRenderer } from "./directives/MarkdownArticleRenderer";
@@ -50,6 +54,20 @@ function PostLoadingSkeleton() {
  * center 740px editorial canvas rendering all safe directives, right sticky ToC + Series progress card,
  * and Prev/Next navigation.
  */
+function getAccessTierMeta(tier?: AccessTier): {
+  label: string;
+  variant: "success" | "info" | "accent";
+} {
+  switch (tier) {
+    case "SubscribersOnly":
+      return { label: "Subscribers Only", variant: "info" };
+    case "Premium":
+      return { label: "Premium", variant: "accent" };
+    default:
+      return { label: "Public", variant: "success" };
+  }
+}
+
 export function PostDetailView({ slug }: PostDetailViewProps) {
   const [scrollProgress, setScrollProgress] = useState(0);
   const [claps, setClaps] = useState(12);
@@ -58,6 +76,7 @@ export function PostDetailView({ slug }: PostDetailViewProps) {
   const [focusMode, setFocusMode] = useState(false);
 
   const postQuery = useQuery(publicPostBySlugQueryOptions(slug));
+  const relatedQuery = useQuery(publicRelatedPostsQueryOptions(slug, 3));
   const beaconMutation = $api.useMutation("post", "/api/v1/analytics/events");
 
   useEffect(() => {
@@ -270,6 +289,17 @@ export function PostDetailView({ slug }: PostDetailViewProps) {
                           {tag}
                         </Badge>
                       ))}
+                      {(() => {
+                        const tier = getAccessTierMeta(post.accessTier);
+                        return (
+                          <Badge variant={tier.variant}>
+                            {post.accessTier && post.accessTier !== "Public" ? (
+                              <Lock className="h-3 w-3" aria-hidden="true" />
+                            ) : null}
+                            {tier.label}
+                          </Badge>
+                        );
+                      })()}
                     </div>
 
                     <h1 className="font-display text-3xl font-extrabold leading-[1.12] tracking-tight text-text-primary sm:text-4xl lg:text-5xl">
@@ -330,6 +360,65 @@ export function PostDetailView({ slug }: PostDetailViewProps) {
                       </span>
                     </Link>
                   </nav>
+
+                  {/* Algorithmic Related Guides Strip */}
+                  {relatedQuery.data && relatedQuery.data.length > 0 ? (
+                    <section
+                      aria-label="Picked For You — Related Guides"
+                      className="mt-4 flex flex-col gap-4 border-t border-border-subtle pt-6"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h2 className="inline-flex items-center gap-2 font-display text-xl font-extrabold tracking-tight text-text-primary">
+                          <Sparkles
+                            className="h-5 w-5 text-action-primary"
+                            aria-hidden="true"
+                          />
+                          Picked For You — Related Guides
+                        </h2>
+                        <span className="font-mono text-[11px] text-text-muted">
+                          Weighted tags · log decay
+                        </span>
+                      </div>
+
+                      <div className="grid gap-3 sm:grid-cols-3">
+                        {relatedQuery.data.slice(0, 3).map((related) => {
+                          const tierMeta = getAccessTierMeta(related.accessTier);
+                          return (
+                            <Link
+                              key={related.id}
+                              to="/posts/$slug"
+                              params={{ slug: related.slug }}
+                              className="flex flex-col justify-between gap-3 rounded-card border border-border-subtle bg-surface-card p-4 shadow-card transition-colors hover:border-action-primary hover:bg-surface-chrome focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+                            >
+                              <div className="flex flex-col gap-2">
+                                <div className="flex flex-wrap items-center justify-between gap-1">
+                                  <Badge variant={tierMeta.variant}>
+                                    {tierMeta.label}
+                                  </Badge>
+                                  <span className="font-mono text-[11px] tabular-nums text-text-muted">
+                                    {related.readingTimeMinutes} min
+                                  </span>
+                                </div>
+                                <h3 className="font-display text-sm font-bold leading-snug text-text-primary">
+                                  {related.title}
+                                </h3>
+                                <p className="line-clamp-2 text-xs text-text-muted">
+                                  {related.excerpt}
+                                </p>
+                              </div>
+                              <div className="flex flex-wrap items-center gap-1 pt-1">
+                                {related.tags.slice(0, 2).map((tag) => (
+                                  <Badge key={tag} variant="tonal">
+                                    {tag}
+                                  </Badge>
+                                ))}
+                              </div>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    </section>
+                  ) : null}
                 </article>
 
                 {/* Right Sticky ToC + Series Progress Card (Desktop) */}

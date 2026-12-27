@@ -86,9 +86,15 @@ const PERMISSION_MATRIX: readonly {
     viewer: true,
   },
   {
-    capability: "Create & Edit Posts / Media / Taxonomy",
+    capability: "Edit Own Drafts",
     tenantAdmin: true,
     contentEditor: true,
+    viewer: false,
+  },
+  {
+    capability: "Edit/Delete Any Post (Resource Auth)",
+    tenantAdmin: true,
+    contentEditor: false,
     viewer: false,
   },
   {

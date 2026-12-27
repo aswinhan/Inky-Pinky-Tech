@@ -70,6 +70,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/publishing/posts/{id}/quality-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Run pre-publish editorial quality gate checks */
+        get: operations["getPostQualityReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/publishing/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List hierarchical categories */
+        get: operations["listCategories"];
+        put?: never;
+        /** Create a category node */
+        post: operations["createCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/publishing/categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateCategory"];
+        post?: never;
+        delete: operations["deleteCategory"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/publishing/series": {
         parameters: {
             query?: never;
@@ -216,6 +267,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/discovery/posts/{slug}/related": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Algorithmic related posts (weighted tag intersection + log time decay) */
+        get: operations["getRelatedPosts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/discovery/seo-health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** SEO & Author E-E-A-T Person JSON-LD health status */
+        get: operations["getSeoHealthSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/discovery/search": {
         parameters: {
             query?: never;
@@ -346,6 +431,8 @@ export interface components {
             };
         };
         /** @enum {string} */
+        AccessTier: "Public" | "SubscribersOnly" | "Premium";
+        /** @enum {string} */
         PostStatus: "Draft" | "Scheduled" | "Published" | "Archived";
         PostSummaryDto: {
             /** Format: uuid */
@@ -355,6 +442,10 @@ export interface components {
             excerpt: string;
             coverImageUrl?: string | null;
             status: components["schemas"]["PostStatus"];
+            accessTier?: components["schemas"]["AccessTier"];
+            /** Format: uuid */
+            categoryId?: string | null;
+            categorySlug?: string | null;
             readingTimeMinutes: number;
             seriesSlug?: string | null;
             tags: string[];
@@ -390,6 +481,9 @@ export interface components {
             markdownBody: string;
             tags?: string[];
             seriesSlug?: string | null;
+            /** Format: uuid */
+            categoryId?: string | null;
+            accessTier?: components["schemas"]["AccessTier"];
         };
         UpdatePostRequest: {
             title: string;
@@ -399,7 +493,80 @@ export interface components {
             seoTitle?: string | null;
             seoDescription?: string | null;
             tags?: string[];
+            /** Format: uuid */
+            categoryId?: string | null;
+            accessTier?: components["schemas"]["AccessTier"];
             rowVersion: string;
+        };
+        EditorialQualityCheckDto: {
+            key: string;
+            label: string;
+            passed: boolean;
+            /** @enum {string} */
+            severity?: "Info" | "Warning" | "Error";
+            detail: string;
+        };
+        EditorialQualityReportDto: {
+            /** Format: uuid */
+            postId: string;
+            passedCount: number;
+            totalCount: number;
+            isReadyToPublish: boolean;
+            wordCount: number;
+            checks: components["schemas"]["EditorialQualityCheckDto"][];
+        };
+        CategoryDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            slug: string;
+            description?: string | null;
+            /** Format: uuid */
+            parentCategoryId?: string | null;
+            postCount: number;
+        };
+        CreateCategoryRequest: {
+            name: string;
+            slug: string;
+            description?: string | null;
+            /** Format: uuid */
+            parentCategoryId?: string | null;
+        };
+        UpdateCategoryRequest: {
+            name: string;
+            slug: string;
+            description?: string | null;
+            /** Format: uuid */
+            parentCategoryId?: string | null;
+        };
+        RelatedPostSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            slug: string;
+            excerpt: string;
+            readingTimeMinutes: number;
+            accessTier?: components["schemas"]["AccessTier"];
+            tags: string[];
+            sharedTagCount?: number;
+            score: number;
+            /** Format: date-time */
+            publishedAtUtc?: string | null;
+        };
+        SeoHealthSummaryDto: {
+            /** @enum {string} */
+            sitemapStatus: "Healthy" | "Degraded";
+            /** @enum {string} */
+            rssStatus: "Healthy" | "Degraded";
+            /** @enum {string} */
+            llmsTxtStatus: "Healthy" | "Degraded";
+            /** @enum {string} */
+            techArticleSchemaStatus: "Valid" | "Missing";
+            /** @enum {string} */
+            personSchemaStatus: "Valid" | "Incomplete" | "Missing";
+            authorName: string;
+            authorRole?: string | null;
+            sameAsLinks?: string[];
         };
         PublishPostRequest: {
             /** Format: date-time */
@@ -443,6 +610,15 @@ export interface components {
             sourcePath: string;
             targetPath: string;
         };
+        MediaVariantDto: {
+            /** @enum {string} */
+            widthLabel: "300w" | "800w" | "1200w";
+            widthPx: number;
+            /** @enum {string} */
+            format: "webp";
+            url: string;
+            sizeBytes: number;
+        };
         MediaAssetDto: {
             /** Format: uuid */
             id: string;
@@ -452,6 +628,8 @@ export interface components {
             altText?: string | null;
             url: string;
             isSanitizedSvg?: boolean;
+            exifStripped?: boolean;
+            variants?: components["schemas"]["MediaVariantDto"][];
             /** Format: date-time */
             createdAtUtc: string;
         };
@@ -468,6 +646,15 @@ export interface components {
             email: string;
             status: components["schemas"]["SubscriberStatus"];
             tags: string[];
+            autoTags?: string[];
+            leadScore?: number;
+            company?: string | null;
+            jobTitle?: string | null;
+            originPostSlug?: string | null;
+            referrer?: string | null;
+            utmSource?: string | null;
+            utmMedium?: string | null;
+            utmCampaign?: string | null;
             /** Format: date-time */
             confirmedAtUtc?: string | null;
             /** Format: date-time */
@@ -496,6 +683,15 @@ export interface components {
             subject: string;
             message: string;
             status: components["schemas"]["InquiryStatus"];
+            leadScore?: number;
+            company?: string | null;
+            jobTitle?: string | null;
+            originPostSlug?: string | null;
+            referrer?: string | null;
+            utmSource?: string | null;
+            utmMedium?: string | null;
+            utmCampaign?: string | null;
+            autoTags?: string[];
             /** Format: date-time */
             createdAtUtc: string;
         };
@@ -633,7 +829,9 @@ export interface operations {
     createPost: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -781,6 +979,126 @@ export interface operations {
             };
         };
     };
+    getPostQualityReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pre-publish editorial quality report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditorialQualityReportDto"];
+                };
+            };
+            404: components["responses"]["ProblemDetailsResponse"];
+        };
+    };
+    listCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hierarchical categories */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryDto"][];
+                };
+            };
+        };
+    };
+    createCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCategoryRequest"];
+            };
+        };
+        responses: {
+            /** @description Category created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryDto"];
+                };
+            };
+            400: components["responses"]["ProblemDetailsResponse"];
+            403: components["responses"]["ProblemDetailsResponse"];
+        };
+    };
+    updateCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCategoryRequest"];
+            };
+        };
+        responses: {
+            /** @description Category updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryDto"];
+                };
+            };
+            400: components["responses"]["ProblemDetailsResponse"];
+            403: components["responses"]["ProblemDetailsResponse"];
+            404: components["responses"]["ProblemDetailsResponse"];
+        };
+    };
+    deleteCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Category deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["ProblemDetailsResponse"];
+            404: components["responses"]["ProblemDetailsResponse"];
+        };
+    };
     listSeries: {
         parameters: {
             query?: never;
@@ -894,7 +1212,9 @@ export interface operations {
     uploadMediaAsset: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1075,6 +1395,50 @@ export interface operations {
                 content?: never;
             };
             404: components["responses"]["ProblemDetailsResponse"];
+        };
+    };
+    getRelatedPosts: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ranked related posts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelatedPostSummaryDto"][];
+                };
+            };
+        };
+    };
+    getSeoHealthSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description SEO health summary */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeoHealthSummaryDto"];
+                };
+            };
         };
     };
     searchPublicContent: {

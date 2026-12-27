@@ -76,6 +76,20 @@ function getSubscriberBadgeVariant(
   }
 }
 
+function getLeadScoreMeta(score?: number): {
+  label: string;
+  variant: "danger" | "warning" | "tonal";
+} {
+  const safeScore = score ?? 0;
+  if (safeScore >= 75) {
+    return { label: `Score: ${String(safeScore)} • Hot`, variant: "danger" };
+  }
+  if (safeScore >= 40) {
+    return { label: `Score: ${String(safeScore)} • Warm`, variant: "warning" };
+  }
+  return { label: `Score: ${String(safeScore)} • Cold`, variant: "tonal" };
+}
+
 function formatUtcDate(iso: string | null | undefined): string {
   if (!iso) {
     return "—";
@@ -370,6 +384,19 @@ export function AudienceCrmView({ readOnly = false }: AudienceCrmViewProps) {
                           <span className="truncate text-xs font-medium text-text-primary">
                             {inquiry.subject}
                           </span>
+                          <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                            {typeof inquiry.leadScore === "number" ? (
+                              <Badge
+                                variant={getLeadScoreMeta(inquiry.leadScore).variant}
+                                className="font-mono tabular-nums"
+                              >
+                                {getLeadScoreMeta(inquiry.leadScore).label}
+                              </Badge>
+                            ) : null}
+                            {inquiry.company ? (
+                              <Badge variant="tonal">{inquiry.company}</Badge>
+                            ) : null}
+                          </div>
                           <span className="truncate font-mono text-[11px] text-text-muted tabular-nums">
                             {formatUtcDate(inquiry.createdAtUtc)}
                           </span>
@@ -403,6 +430,39 @@ export function AudienceCrmView({ readOnly = false }: AudienceCrmViewProps) {
                         >
                           {getEffectiveStatus(selectedInquiry)}
                         </Badge>
+                      </div>
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                        {typeof selectedInquiry.leadScore === "number" ? (
+                          <Badge
+                            variant={getLeadScoreMeta(selectedInquiry.leadScore).variant}
+                            className="font-mono tabular-nums"
+                          >
+                            {getLeadScoreMeta(selectedInquiry.leadScore).label}
+                          </Badge>
+                        ) : null}
+                        {selectedInquiry.company || selectedInquiry.jobTitle ? (
+                          <Badge variant="tonal">
+                            {[selectedInquiry.jobTitle, selectedInquiry.company]
+                              .filter(Boolean)
+                              .join(" @ ")}
+                          </Badge>
+                        ) : null}
+                        {selectedInquiry.originPostSlug ? (
+                          <Badge variant="info" className="font-mono">
+                            Origin: {selectedInquiry.originPostSlug}
+                          </Badge>
+                        ) : null}
+                        {selectedInquiry.utmSource ? (
+                          <Badge variant="tonal" className="font-mono">
+                            UTM: {selectedInquiry.utmSource}
+                            {selectedInquiry.utmMedium ? `/${selectedInquiry.utmMedium}` : ""}
+                          </Badge>
+                        ) : null}
+                        {(selectedInquiry.autoTags ?? []).map((tag) => (
+                          <Badge key={tag} variant="accent">
+                            #{tag}
+                          </Badge>
+                        ))}
                       </div>
                     </CardHeader>
                     <CardContent className="flex flex-col gap-5">
@@ -583,17 +643,18 @@ export function AudienceCrmView({ readOnly = false }: AudienceCrmViewProps) {
                       <thead className="border-b border-border-subtle bg-surface-chrome text-xs font-bold uppercase tracking-wider text-text-muted">
                         <tr>
                           <th className="px-4 py-3">Subscriber</th>
+                          <th className="px-4 py-3">Lead Score</th>
+                          <th className="px-4 py-3">Attribution</th>
                           <th className="px-4 py-3">Double Opt-In</th>
-                          <th className="px-4 py-3">Tags</th>
+                          <th className="px-4 py-3">Tags &amp; Auto-Tags</th>
                           <th className="px-4 py-3">Confirmed</th>
-                          <th className="px-4 py-3">Joined</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-border-subtle">
                         {filteredSubscribers.length === 0 ? (
                           <tr>
                             <td
-                              colSpan={5}
+                              colSpan={6}
                               className="px-4 py-8 text-center text-sm text-text-muted"
                             >
                               No subscribers match your current search or filter.
@@ -606,14 +667,53 @@ export function AudienceCrmView({ readOnly = false }: AudienceCrmViewProps) {
                               className="hover:bg-surface-muted/60"
                             >
                               <td className="px-4 py-3">
-                                <div className="flex items-center gap-2">
-                                  <Mail
-                                    className="h-4 w-4 shrink-0 text-text-muted"
-                                    aria-hidden="true"
-                                  />
-                                  <span className="truncate font-medium text-text-primary">
-                                    {sub.email}
-                                  </span>
+                                <div className="flex flex-col gap-0.5">
+                                  <div className="flex items-center gap-2">
+                                    <Mail
+                                      className="h-4 w-4 shrink-0 text-text-muted"
+                                      aria-hidden="true"
+                                    />
+                                    <span className="truncate font-medium text-text-primary">
+                                      {sub.email}
+                                    </span>
+                                  </div>
+                                  {sub.company || sub.jobTitle ? (
+                                    <span className="pl-6 text-xs text-text-muted">
+                                      {[sub.jobTitle, sub.company]
+                                        .filter(Boolean)
+                                        .join(" @ ")}
+                                    </span>
+                                  ) : null}
+                                </div>
+                              </td>
+                              <td className="px-4 py-3">
+                                {typeof sub.leadScore === "number" ? (
+                                  <Badge
+                                    variant={getLeadScoreMeta(sub.leadScore).variant}
+                                    className="font-mono tabular-nums"
+                                  >
+                                    {getLeadScoreMeta(sub.leadScore).label}
+                                  </Badge>
+                                ) : (
+                                  <span className="text-xs text-text-muted">—</span>
+                                )}
+                              </td>
+                              <td className="px-4 py-3">
+                                <div className="flex flex-wrap gap-1">
+                                  {sub.originPostSlug ? (
+                                    <Badge variant="info" className="font-mono">
+                                      {sub.originPostSlug}
+                                    </Badge>
+                                  ) : null}
+                                  {sub.utmSource ? (
+                                    <Badge variant="tonal" className="font-mono">
+                                      UTM: {sub.utmSource}
+                                      {sub.utmMedium ? `/${sub.utmMedium}` : ""}
+                                    </Badge>
+                                  ) : null}
+                                  {!sub.originPostSlug && !sub.utmSource ? (
+                                    <span className="text-xs text-text-muted">—</span>
+                                  ) : null}
                                 </div>
                               </td>
                               <td className="px-4 py-3">
@@ -625,24 +725,26 @@ export function AudienceCrmView({ readOnly = false }: AudienceCrmViewProps) {
                               </td>
                               <td className="px-4 py-3">
                                 <div className="flex flex-wrap gap-1">
-                                  {sub.tags.length > 0 ? (
-                                    sub.tags.map((tag) => (
-                                      <Badge key={tag} variant="tonal">
-                                        {tag}
-                                      </Badge>
-                                    ))
-                                  ) : (
+                                  {sub.tags.map((tag) => (
+                                    <Badge key={tag} variant="tonal">
+                                      {tag}
+                                    </Badge>
+                                  ))}
+                                  {(sub.autoTags ?? []).map((autoTag) => (
+                                    <Badge key={`auto-${autoTag}`} variant="accent">
+                                      #{autoTag}
+                                    </Badge>
+                                  ))}
+                                  {sub.tags.length === 0 &&
+                                  (sub.autoTags ?? []).length === 0 ? (
                                     <span className="text-xs text-text-muted">
                                       —
                                     </span>
-                                  )}
+                                  ) : null}
                                 </div>
                               </td>
                               <td className="px-4 py-3 font-mono text-xs text-text-muted tabular-nums">
                                 {formatUtcDate(sub.confirmedAtUtc)}
-                              </td>
-                              <td className="px-4 py-3 font-mono text-xs text-text-muted tabular-nums">
-                                {formatUtcDate(sub.createdAtUtc)}
                               </td>
                             </tr>
                           ))

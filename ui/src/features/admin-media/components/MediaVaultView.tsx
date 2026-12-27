@@ -331,6 +331,40 @@ export function MediaVaultView({ readOnly = false }: MediaVaultViewProps) {
                         </span>
                       </div>
 
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {selectedAsset.exifStripped ? (
+                          <Badge variant="success">
+                            <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                            EXIF/GPS Stripped
+                          </Badge>
+                        ) : null}
+                        {selectedAsset.isSanitizedSvg ? (
+                          <Badge variant="info">
+                            <FileCode2 className="h-3 w-3" aria-hidden="true" />
+                            SVG Sanitized
+                          </Badge>
+                        ) : null}
+                      </div>
+
+                      {selectedAsset.variants && selectedAsset.variants.length > 0 ? (
+                        <div className="flex flex-col gap-1.5">
+                          <span className="text-xs font-semibold text-text-muted">
+                            Responsive WebP Variants (ImageSharp)
+                          </span>
+                          <div className="flex flex-wrap gap-1.5">
+                            {selectedAsset.variants.map((variant) => (
+                              <Badge
+                                key={variant.widthLabel}
+                                variant="tonal"
+                                className="font-mono tabular-nums"
+                              >
+                                {variant.widthLabel} · webp ({formatBytes(variant.sizeBytes)})
+                              </Badge>
+                            ))}
+                          </div>
+                        </div>
+                      ) : null}
+
                       <div className="flex flex-col gap-1.5">
                         <span className="text-xs font-semibold text-text-muted">
                           UUIDv7 Storage Key

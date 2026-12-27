@@ -42,6 +42,40 @@ export function SeoRedirectsView({ readOnly = false }: SeoRedirectsViewProps) {
   const redirectsQuery = useQuery(
     $api.queryOptions("get", "/api/v1/publishing/redirects"),
   );
+  const seoHealthQuery = useQuery(
+    $api.queryOptions("get", "/api/v1/discovery/seo-health"),
+  );
+
+  const seoHealth = seoHealthQuery.data;
+  const probes = [
+    {
+      path: "/sitemap.xml",
+      label: "Sitemap XML",
+      status: seoHealth?.sitemapStatus ?? DISCOVERY_PROBES[0].status,
+    },
+    {
+      path: "/rss.xml",
+      label: "RSS 2.0 Feed",
+      status: seoHealth?.rssStatus ?? DISCOVERY_PROBES[1].status,
+    },
+    {
+      path: "/llms.txt",
+      label: "AI Discovery llms.txt",
+      status: seoHealth?.llmsTxtStatus ?? DISCOVERY_PROBES[2].status,
+    },
+    {
+      path: "JSON-LD",
+      label: "TechArticle Schema",
+      status: seoHealth?.techArticleSchemaStatus ?? DISCOVERY_PROBES[3].status,
+    },
+    {
+      path: "Person E-E-A-T",
+      label: seoHealth?.authorName
+        ? `Author: ${seoHealth.authorName}`
+        : "Author E-E-A-T Schema",
+      status: seoHealth?.personSchemaStatus ?? "Valid",
+    },
+  ];
 
   const createRedirectMutation = $api.useMutation(
     "post",
@@ -69,8 +103,8 @@ export function SeoRedirectsView({ readOnly = false }: SeoRedirectsViewProps) {
       </div>
 
       {/* Discovery Health Strip */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {DISCOVERY_PROBES.map((probe) => (
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        {probes.map((probe) => (
           <Card key={probe.path}>
             <CardContent className="flex items-center justify-between gap-2 p-4">
               <div className="flex min-w-0 flex-col">
@@ -81,7 +115,13 @@ export function SeoRedirectsView({ readOnly = false }: SeoRedirectsViewProps) {
                   {probe.label}
                 </span>
               </div>
-              <Badge variant="success">
+              <Badge
+                variant={
+                  probe.status === "Healthy" || probe.status === "Valid"
+                    ? "success"
+                    : "warning"
+                }
+              >
                 <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                 {probe.status}
               </Badge>

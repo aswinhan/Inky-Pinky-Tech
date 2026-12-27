@@ -256,6 +256,7 @@ describe("Post Detail — Interactive Directives & XSS Sanitization", () => {
           slug: "clean-slice-guide",
           excerpt: "Safe directives demo.",
           status: "Published",
+          accessTier: "SubscribersOnly",
           readingTimeMinutes: 7,
           seriesSlug: "clean-slice-dotnet-10",
           tags: ["dotnet"],
@@ -265,6 +266,43 @@ describe("Post Detail — Interactive Directives & XSS Sanitization", () => {
           markdownBody: markdownWithDirectives,
           hasInteractiveQuiz: true,
         }),
+      ),
+      http.get("/api/v1/discovery/posts/clean-slice-guide/related", () =>
+        HttpResponse.json([
+          {
+            id: "rel-1",
+            title: "EF Core 10 Named Query Filters",
+            slug: "ef-core-10-named-query-filters",
+            excerpt: "Prevent cross-tenant leaks safely.",
+            readingTimeMinutes: 7,
+            accessTier: "Public",
+            tags: ["dotnet", "security"],
+            sharedTagCount: 2,
+            score: 4.1,
+          },
+          {
+            id: "rel-2",
+            title: "HybridCache + Redis L2",
+            slug: "hybrid-cache-redis-l2",
+            excerpt: "Stampede-safe L1/L2 caching.",
+            readingTimeMinutes: 6,
+            accessTier: "Public",
+            tags: ["dotnet"],
+            sharedTagCount: 1,
+            score: 2.8,
+          },
+          {
+            id: "rel-3",
+            title: "Pre-Parsing RBAC in .NET 10",
+            slug: "pre-parsing-rbac-net10",
+            excerpt: "Fail-closed 403 at the routing edge.",
+            readingTimeMinutes: 8,
+            accessTier: "Premium",
+            tags: ["dotnet", "rbac"],
+            sharedTagCount: 2,
+            score: 3.9,
+          },
+        ]),
       ),
       http.post("/api/v1/analytics/events", () =>
         new HttpResponse(null, { status: 202 }),
@@ -298,6 +336,13 @@ describe("Post Detail — Interactive Directives & XSS Sanitization", () => {
     // 4. Compare toggle switches modes
     await user.click(screen.getByRole("tab", { name: /Anti-Pattern/i }));
     expect(screen.getByText("Removes TenantIsolation globally.")).toBeInTheDocument();
+
+    // 5. AccessTier pill & Algorithmic Related Guides strip
+    expect(screen.getByText("Subscribers Only")).toBeInTheDocument();
+    expect(await screen.findByText("Picked For You — Related Guides")).toBeInTheDocument();
+    expect(screen.getByText("EF Core 10 Named Query Filters")).toBeInTheDocument();
+    expect(screen.getByText("HybridCache + Redis L2")).toBeInTheDocument();
+    expect(screen.getByText("Pre-Parsing RBAC in .NET 10")).toBeInTheDocument();
   });
 });
 

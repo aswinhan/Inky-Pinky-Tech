@@ -3,6 +3,8 @@ import type { components } from "@/api/generated/v1";
 
 export type PostSummaryDto = components["schemas"]["PostSummaryDto"];
 export type PublicPostDetailDto = components["schemas"]["PublicPostDetailDto"];
+export type RelatedPostSummaryDto = components["schemas"]["RelatedPostSummaryDto"];
+export type AccessTier = components["schemas"]["AccessTier"];
 export type SeriesDto = components["schemas"]["SeriesDto"];
 export type TagDto = components["schemas"]["TagDto"];
 export type AnalyticsBeaconRequest = components["schemas"]["AnalyticsBeaconRequest"];
@@ -23,6 +25,15 @@ export function publicPostBySlugQueryOptions(slug: string) {
   return $api.queryOptions("get", "/api/v1/discovery/posts/{slug}", {
     params: {
       path: { slug },
+    },
+  });
+}
+
+export function publicRelatedPostsQueryOptions(slug: string, limit = 3) {
+  return $api.queryOptions("get", "/api/v1/discovery/posts/{slug}/related", {
+    params: {
+      path: { slug },
+      query: { limit },
     },
   });
 }

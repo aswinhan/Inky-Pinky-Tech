@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/InkyPinkyTech.SharedKernel/InkyPinkyTech.SharedKernel.csproj" />
+    <Project Path="src/InkyPinkyTech.ServiceDefaults/InkyPinkyTech.ServiceDefaults.csproj" />
+    <Project Path="src/InkyPinkyTech.Api/InkyPinkyTech.Api.csproj" />
+    <Project Path="src/InkyPinkyTech.Bff/InkyPinkyTech.Bff.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/InkyPinkyTech.ArchitectureTests/InkyPinkyTech.ArchitectureTests.csproj" />
+    <Project Path="tests/InkyPinkyTech.UnitTests/InkyPinkyTech.UnitTests.csproj" />
+  </Folder>
+</Solution>

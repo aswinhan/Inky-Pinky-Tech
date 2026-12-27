@@ -4,6 +4,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import {
   AlertTriangle,
   ArrowLeft,
+  CheckCircle2,
   Columns2,
   Eye,
   GitBranch,
@@ -13,7 +14,9 @@ import {
   RefreshCw,
   Save,
   Send,
+  ShieldCheck,
   Sparkles,
+  XCircle,
 } from "lucide-react";
 import type { components } from "@/api/generated/v1";
 import { $api } from "@/api/client";
@@ -24,12 +27,15 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Drawer, DrawerContent } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/cn";
 import { ApiProblemError } from "@/lib/problem-details";
 
 type EditorMode = "write" | "split" | "preview";
 type PostDetailDto = components["schemas"]["PostDetailDto"];
+type AccessTier = components["schemas"]["AccessTier"];
+type EditorialQualityCheckDto = components["schemas"]["EditorialQualityCheckDto"];
 
 const DIRECTIVE_SNIPPETS: readonly {
   id: string;
@@ -70,6 +76,8 @@ interface EditorFormState {
   markdownBody: string;
   seoTitle: string;
   seoDescription: string;
+  categoryId: string;
+  accessTier: AccessTier;
   rowVersion: string;
 }
 
@@ -83,8 +91,78 @@ function toInitialForm(post?: PostDetailDto): EditorFormState {
       "# New Interactive Guide\n\nStart writing with whitelisted learning directives.\n",
     seoTitle: post?.seoTitle ?? "",
     seoDescription: post?.seoDescription ?? "",
+    categoryId: post?.categoryId ?? "",
+    accessTier: post?.accessTier ?? "Public",
     rowVersion: post?.rowVersion ?? "",
   };
+}
+
+function computeLocalQualityChecks(form: EditorFormState): {
+  checks: EditorialQualityCheckDto[];
+  passedCount: number;
+  totalCount: number;
+  wordCount: number;
+} {
+  const words = form.markdownBody
+    .trim()
+    .split(/\s+/)
+    .filter((token) => token.length > 0);
+  const wordCount = words.length;
+  const metaLen = (form.seoDescription.trim() || form.excerpt.trim()).length;
+  const openDirectives = (form.markdownBody.match(/^:::[a-z]+/gm) ?? []).length;
+  const closeDirectives = (form.markdownBody.match(/^:::$/gm) ?? []).length;
+  const directiveSyntaxOk = openDirectives === closeDirectives;
+  const emptyAltMatches = form.markdownBody.match(/!\[\s*\]\([^)]+\)/g) ?? [];
+  const hasTitleAndSlug =
+    form.title.trim().length >= 3 && form.slug.trim().length >= 2;
+
+  const checks: EditorialQualityCheckDto[] = [
+    {
+      key: "title_slug",
+      label: "Title & URL slug present",
+      passed: hasTitleAndSlug,
+      severity: hasTitleAndSlug ? "Info" : "Error",
+      detail: hasTitleAndSlug
+        ? "Valid headline and canonical slug configured."
+        : "Provide a title (3+ chars) and slug (2+ chars).",
+    },
+    {
+      key: "meta_length",
+      label: "Meta description length (50–160 chars)",
+      passed: metaLen >= 50 && metaLen <= 160,
+      severity: metaLen >= 50 && metaLen <= 160 ? "Info" : "Warning",
+      detail: `Currently ${String(metaLen)} characters.`,
+    },
+    {
+      key: "directive_syntax",
+      label: "Learning directive syntax balanced",
+      passed: directiveSyntaxOk,
+      severity: directiveSyntaxOk ? "Info" : "Error",
+      detail: directiveSyntaxOk
+        ? `${String(openDirectives)} directive block(s) properly closed.`
+        : `Unbalanced ::: blocks (${String(openDirectives)} opened, ${String(closeDirectives)} closed).`,
+    },
+    {
+      key: "word_count",
+      label: "Minimum word count (300+ words)",
+      passed: wordCount >= 300,
+      severity: wordCount >= 300 ? "Info" : "Warning",
+      detail: `Currently ${String(wordCount)} words.`,
+    },
+    {
+      key: "missing_alt",
+      label: "No images missing alt text",
+      passed: emptyAltMatches.length === 0,
+      severity: emptyAltMatches.length === 0 ? "Info" : "Error",
+      detail:
+        emptyAltMatches.length === 0
+          ? "All inline images include descriptive alt text."
+          : `${String(emptyAltMatches.length)} image(s) missing alt text.`,
+    },
+  ];
+
+  const passedCount = checks.filter((c) => c.passed).length;
+  return { checks, passedCount, totalCount: checks.length, wordCount };
 }
 
 export interface PostEditorViewProps {
@@ -118,6 +196,27 @@ function PostEditorSurface({
     }),
     enabled: Boolean(postId) && drawerOpen,
   });
+
+  const categoriesQuery = useQuery(
+    $api.queryOptions("get", "/api/v1/publishing/categories"),
+  );
+
+  const qualityQuery = useQuery({
+    ...$api.queryOptions("get", "/api/v1/publishing/posts/{id}/quality-check", {
+      params: { path: { id: postId ?? "" } },
+    }),
+    enabled: Boolean(postId),
+  });
+
+  const localQuality = computeLocalQualityChecks(form);
+  const qualityReport = qualityQuery.data ?? {
+    postId: postId ?? "",
+    passedCount: localQuality.passedCount,
+    totalCount: localQuality.totalCount,
+    isReadyToPublish: localQuality.passedCount === localQuality.totalCount,
+    wordCount: localQuality.wordCount,
+    checks: localQuality.checks,
+  };
 
   const createMutation = $api.useMutation("post", "/api/v1/publishing/posts", {
     onSuccess: (created) => {
@@ -180,6 +279,8 @@ function PostEditorSurface({
           slug: form.slug,
           excerpt: form.excerpt,
           markdownBody: form.markdownBody,
+          categoryId: form.categoryId || null,
+          accessTier: form.accessTier,
         },
       });
       return;
@@ -194,6 +295,8 @@ function PostEditorSurface({
         markdownBody: form.markdownBody,
         seoTitle: form.seoTitle || null,
         seoDescription: form.seoDescription || null,
+        categoryId: form.categoryId || null,
+        accessTier: form.accessTier,
         rowVersion: form.rowVersion,
       },
     });
@@ -290,7 +393,7 @@ function PostEditorSurface({
             }}
           >
             <History className="h-3.5 w-3.5" aria-hidden="true" />
-            SEO &amp; Revisions
+            Quality ({qualityReport.passedCount}/{qualityReport.totalCount}) &amp; SEO
           </Button>
           <Button
             variant="outline"
@@ -414,6 +517,54 @@ function PostEditorSurface({
               placeholder="Short summary for cards, RSS, and llms.txt..."
             />
           </div>
+          <div className="flex flex-col gap-1 md:col-span-2">
+            <label
+              htmlFor="editor-category"
+              className="text-xs font-semibold text-text-muted"
+            >
+              Category
+            </label>
+            <select
+              id="editor-category"
+              value={form.categoryId}
+              disabled={readOnly}
+              onChange={(event) => {
+                setForm((prev) => ({ ...prev, categoryId: event.target.value }));
+              }}
+              className="h-10 rounded-xl border border-border-subtle bg-surface-card px-3 text-sm text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+            >
+              <option value="">Uncategorized</option>
+              {(categoriesQuery.data ?? []).map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.parentCategoryId ? `↳ ${cat.name}` : cat.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex flex-col gap-1">
+            <label
+              htmlFor="editor-access-tier"
+              className="text-xs font-semibold text-text-muted"
+            >
+              Access Tier
+            </label>
+            <select
+              id="editor-access-tier"
+              value={form.accessTier}
+              disabled={readOnly}
+              onChange={(event) => {
+                setForm((prev) => ({
+                  ...prev,
+                  accessTier: event.target.value as AccessTier,
+                }));
+              }}
+              className="h-10 rounded-xl border border-border-subtle bg-surface-card px-3 text-sm text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+            >
+              <option value="Public">Public</option>
+              <option value="SubscribersOnly">Subscribers Only</option>
+              <option value="Premium">Premium</option>
+            </select>
+          </div>
         </CardContent>
       </Card>
 
@@ -486,58 +637,126 @@ function PostEditorSurface({
         ) : null}
       </div>
 
-      {/* Collapsible SEO/OG + Revision History Drawer */}
+      {/* Collapsible Quality / SEO / Revision History Drawer */}
       <Drawer open={drawerOpen} onOpenChange={setDrawerOpen}>
-        <DrawerContent side="right" title="SEO, OG & Revisions">
-          <div className="flex flex-col gap-5">
-            <div className="flex flex-col gap-3">
-              <h3 className="font-display text-sm font-bold text-text-primary">
-                SEO &amp; Open Graph Metadata
-              </h3>
-              <div className="flex flex-col gap-1">
-                <label
-                  htmlFor="seo-title-input"
-                  className="text-xs font-semibold text-text-muted"
-                >
-                  SEO Title
-                </label>
-                <Input
-                  id="seo-title-input"
-                  value={form.seoTitle}
-                  disabled={readOnly}
-                  onChange={(event) => {
-                    setForm((prev) => ({
-                      ...prev,
-                      seoTitle: event.target.value,
-                    }));
-                  }}
-                  placeholder="Optional custom <title>"
-                />
-              </div>
-              <div className="flex flex-col gap-1">
-                <label
-                  htmlFor="seo-desc-input"
-                  className="text-xs font-semibold text-text-muted"
-                >
-                  Meta Description
-                </label>
-                <Textarea
-                  id="seo-desc-input"
-                  value={form.seoDescription}
-                  disabled={readOnly}
-                  onChange={(event) => {
-                    setForm((prev) => ({
-                      ...prev,
-                      seoDescription: event.target.value,
-                    }));
-                  }}
-                  placeholder="150–160 characters for search previews"
-                  className="min-h-20"
-                />
-              </div>
-            </div>
+        <DrawerContent side="right" title="Editorial Quality, SEO & Revisions">
+          <Tabs defaultValue="quality">
+            <TabsList aria-label="Editor inspector tabs" className="w-full">
+              <TabsTab value="quality">
+                Quality ({qualityReport.passedCount}/{qualityReport.totalCount})
+              </TabsTab>
+              <TabsTab value="seo">SEO &amp; OG</TabsTab>
+              <TabsTab value="revisions">Revisions</TabsTab>
+            </TabsList>
 
-            <div className="border-t border-border-subtle pt-4">
+            <TabsPanel value="quality" className="mt-4">
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-border-subtle bg-surface-chrome p-3">
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck
+                      className="h-4 w-4 text-text-primary"
+                      aria-hidden="true"
+                    />
+                    <span className="text-xs font-bold text-text-primary">
+                      Pre-Publish Quality Gate
+                    </span>
+                  </div>
+                  <Badge
+                    variant={qualityReport.isReadyToPublish ? "success" : "warning"}
+                    className="font-mono tabular-nums"
+                  >
+                    {qualityReport.passedCount}/{qualityReport.totalCount} Passed
+                  </Badge>
+                </div>
+
+                <div className="flex items-center justify-between text-xs text-text-muted">
+                  <span>Word count</span>
+                  <span className="font-mono font-semibold text-text-primary tabular-nums">
+                    {qualityReport.wordCount} words
+                  </span>
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  {qualityReport.checks.map((check) => (
+                    <div
+                      key={check.key}
+                      className="flex items-start gap-2.5 rounded-xl border border-border-subtle bg-surface-card p-3"
+                    >
+                      {check.passed ? (
+                        <CheckCircle2
+                          className="mt-0.5 h-4 w-4 shrink-0 text-status-success"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <XCircle
+                          className="mt-0.5 h-4 w-4 shrink-0 text-status-danger"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <div className="flex min-w-0 flex-col gap-0.5">
+                        <span className="text-xs font-semibold text-text-primary">
+                          {check.label}
+                        </span>
+                        <span className="text-[11px] text-text-muted">
+                          {check.detail}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </TabsPanel>
+
+            <TabsPanel value="seo" className="mt-4">
+              <div className="flex flex-col gap-3">
+                <h3 className="font-display text-sm font-bold text-text-primary">
+                  SEO &amp; Open Graph Metadata
+                </h3>
+                <div className="flex flex-col gap-1">
+                  <label
+                    htmlFor="seo-title-input"
+                    className="text-xs font-semibold text-text-muted"
+                  >
+                    SEO Title
+                  </label>
+                  <Input
+                    id="seo-title-input"
+                    value={form.seoTitle}
+                    disabled={readOnly}
+                    onChange={(event) => {
+                      setForm((prev) => ({
+                        ...prev,
+                        seoTitle: event.target.value,
+                      }));
+                    }}
+                    placeholder="Optional custom <title>"
+                  />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label
+                    htmlFor="seo-desc-input"
+                    className="text-xs font-semibold text-text-muted"
+                  >
+                    Meta Description
+                  </label>
+                  <Textarea
+                    id="seo-desc-input"
+                    value={form.seoDescription}
+                    disabled={readOnly}
+                    onChange={(event) => {
+                      setForm((prev) => ({
+                        ...prev,
+                        seoDescription: event.target.value,
+                      }));
+                    }}
+                    placeholder="150–160 characters for search previews"
+                    className="min-h-20"
+                  />
+                </div>
+              </div>
+            </TabsPanel>
+
+            <TabsPanel value="revisions" className="mt-4">
               <h3 className="mb-3 inline-flex items-center gap-1.5 font-display text-sm font-bold text-text-primary">
                 <GitBranch className="h-4 w-4" aria-hidden="true" />
                 Revision History
@@ -573,8 +792,8 @@ function PostEditorSurface({
               ) : (
                 <p className="text-xs text-text-muted">No revisions yet.</p>
               )}
-            </div>
-          </div>
+            </TabsPanel>
+          </Tabs>
         </DrawerContent>
       </Drawer>
     </div>
