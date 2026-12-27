@@ -1,0 +1,871 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Inky Pinky Tech API",
+    "version": "1.0.0",
+    "description": "Draft OpenAPI 3.1 contract covering all 5 Clean Slice modules (Publishing, Media, Audience, Discovery, Analytics) plus Ops, RBAC, Audit Logs, and Site Settings."
+  },
+  "servers": [
+    { "url": "/", "description": "Same-origin Duende BFF proxy" }
+  ],
+  "tags": [
+    { "name": "Publishing" },
+    { "name": "Media" },
+    { "name": "Audience" },
+    { "name": "Discovery" },
+    { "name": "Analytics" },
+    { "name": "Settings" },
+    { "name": "RBAC" },
+    { "name": "Ops" }
+  ],
+  "paths": {
+    "/api/v1/publishing/posts": {
+      "get": {
+        "operationId": "listPosts",
+        "tags": ["Publishing"],
+        "summary": "List posts with keyset pagination",
+        "parameters": [
+          { "name": "status", "in": "query", "schema": { "$ref": "#/components/schemas/PostStatus" } },
+          { "name": "search", "in": "query", "schema": { "type": "string", "maxLength": 120 } },
+          { "name": "tag", "in": "query", "schema": { "type": "string", "maxLength": 64 } },
+          { "name": "seriesSlug", "in": "query", "schema": { "type": "string", "maxLength": 128 } },
+          { "name": "cursor", "in": "query", "schema": { "type": "string" } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 50, "default": 20 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated posts",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PostListResponse" } } }
+          },
+          "400": { "$ref": "#/components/responses/ProblemDetailsResponse" },
+          "401": { "$ref": "#/components/responses/ProblemDetailsResponse" }
+        }
+      },
+      "post": {
+        "operationId": "createPost",
+        "tags": ["Publishing"],
+        "summary": "Create a new post or page draft",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CreatePostRequest" } } }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PostDetailDto" } } }
+          },
+          "400": { "$ref": "#/components/responses/ProblemDetailsResponse" },
+          "403": { "$ref": "#/components/responses/ProblemDetailsResponse" },
+          "409": { "$ref": "#/components/responses/ProblemDetailsResponse" }
+        }
+      }
+    },
+    "/api/v1/publishing/posts/{id}": {
+      "get": {
+        "operationId": "getPostById",
+        "tags": ["Publishing"],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Post detail",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PostDetailDto" } } }
+          },
+          "404": { "$ref": "#/components/responses/ProblemDetailsResponse" }
+        }
+      },
+      "put": {
+        "operationId": "updatePost",
+        "tags": ["Publishing"],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UpdatePostRequest" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PostDetailDto" } } }
+          },
+          "400": { "$ref": "#/components/responses/ProblemDetailsResponse" },
+          "403": { "$ref": "#/components/responses/ProblemDetailsResponse" },
+          "409": { "$ref": "#/components/responses/ProblemDetailsResponse" }
+        }
+      },
+      "delete": {
+        "operationId": "deletePost",
+        "tags": ["Publishing"],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "204": { "description": "Soft deleted" },
+          "403": { "$ref": "#/components/responses/ProblemDetailsResponse" },
+          "404": { "$ref": "#/components/responses/ProblemDetailsResponse" }
+        }
+      }
+    },
+    "/api/v1/publishing/posts/{id}/publish": {
+      "post": {
+        "operationId": "publishPost",
+        "tags": ["Publishing"],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PublishPostRequest" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Published or scheduled",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PostDetailDto" } } }
+          },
+          "403": { "$ref": "#/components/responses/ProblemDetailsResponse" },
+          "409": { "$ref": "#/components/responses/ProblemDetailsResponse" }
+        }
+      }
+    },
+    "/api/v1/publishing/posts/{id}/revisions": {
+      "get": {
+        "operationId": "listPostRevisions",
+        "tags": ["Publishing"],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Immutable revision history",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/PostRevisionDto" } }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/publishing/series": {
+      "get": {
+        "operationId": "listSeries",
+        "tags": ["Publishing"],
+        "responses": {
+          "200": {
+            "description": "Series tracks",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/SeriesDto" } }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/publishing/tags": {
+      "get": {
+        "operationId": "listTags",
+        "tags": ["Publishing"],
+        "responses": {
+          "200": {
+            "description": "Tags list",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/TagDto" } }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/publishing/redirects": {
+      "get": {
+        "operationId": "listRedirects",
+        "tags": ["Publishing"],
+        "responses": {
+          "200": {
+            "description": "301 slug redirects",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/SlugRedirectDto" } }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createRedirect",
+        "tags": ["Publishing"],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CreateSlugRedirectRequest" } } }
+        },
+        "responses": {
+          "201": {
+            "description": "Redirect created",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SlugRedirectDto" } } }
+          },
+          "400": { "$ref": "#/components/responses/ProblemDetailsResponse" },
+          "403": { "$ref": "#/components/responses/ProblemDetailsResponse" }
+        }
+      }
+    },
+    "/api/v1/media/assets": {
+      "get": {
+        "operationId": "listMediaAssets",
+        "tags": ["Media"],
+        "parameters": [
+          { "name": "cursor", "in": "query", "schema": { "type": "string" } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 50, "default": 24 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Media vault assets",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MediaAssetListResponse" } } }
+          },
+          "403": { "$ref": "#/components/responses/ProblemDetailsResponse" }
+        }
+      },
+      "post": {
+        "operationId": "uploadMediaAsset",
+        "tags": ["Media"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["file"],
+                "properties": {
+                  "file": { "type": "string", "format": "binary" },
+                  "altText": { "type": "string", "maxLength": 240 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Uploaded and verified",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MediaAssetDto" } } }
+          },
+          "400": { "$ref": "#/components/responses/ProblemDetailsResponse" },
+          "403": { "$ref": "#/components/responses/ProblemDetailsResponse" },
+          "413": { "$ref": "#/components/responses/ProblemDetailsResponse" }
+        }
+      }
+    },
+    "/api/v1/audience/subscribers": {
+      "get": {
+        "operationId": "listSubscribers",
+        "tags": ["Audience"],
+        "parameters": [
+          { "name": "status", "in": "query", "schema": { "$ref": "#/components/schemas/SubscriberStatus" } },
+          { "name": "search", "in": "query", "schema": { "type": "string", "maxLength": 120 } },
+          { "name": "cursor", "in": "query", "schema": { "type": "string" } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 50, "default": 20 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Subscribers directory",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SubscriberListResponse" } } }
+          },
+          "403": { "$ref": "#/components/responses/ProblemDetailsResponse" }
+        }
+      }
+    },
+    "/api/v1/audience/subscribe": {
+      "post": {
+        "operationId": "subscribeNewsletter",
+        "tags": ["Audience"],
+        "summary": "Public double opt-in newsletter subscribe",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SubscribeRequest" } } }
+        },
+        "responses": {
+          "202": {
+            "description": "Confirmation email queued via Outbox",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SubscribeResponse" } } }
+          },
+          "400": { "$ref": "#/components/responses/ProblemDetailsResponse" },
+          "429": { "$ref": "#/components/responses/ProblemDetailsResponse" }
+        }
+      }
+    },
+    "/api/v1/audience/inquiries": {
+      "get": {
+        "operationId": "listContactInquiries",
+        "tags": ["Audience"],
+        "parameters": [
+          { "name": "status", "in": "query", "schema": { "$ref": "#/components/schemas/InquiryStatus" } },
+          { "name": "cursor", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Contact lead inbox",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/ContactInquiryDto" } }
+              }
+            }
+          },
+          "403": { "$ref": "#/components/responses/ProblemDetailsResponse" }
+        }
+      },
+      "post": {
+        "operationId": "submitContactInquiry",
+        "tags": ["Audience"],
+        "summary": "Public contact form submission",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CreateContactInquiryRequest" } } }
+        },
+        "responses": {
+          "202": { "description": "Accepted" },
+          "400": { "$ref": "#/components/responses/ProblemDetailsResponse" },
+          "429": { "$ref": "#/components/responses/ProblemDetailsResponse" }
+        }
+      }
+    },
+    "/api/v1/discovery/feed": {
+      "get": {
+        "operationId": "getPublicFeed",
+        "tags": ["Discovery"],
+        "parameters": [
+          { "name": "tag", "in": "query", "schema": { "type": "string", "maxLength": 64 } },
+          { "name": "series", "in": "query", "schema": { "type": "string", "maxLength": 128 } },
+          { "name": "cursor", "in": "query", "schema": { "type": "string" } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 30, "default": 12 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Published blog feed",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PostListResponse" } } }
+          }
+        }
+      }
+    },
+    "/api/v1/discovery/posts/{slug}": {
+      "get": {
+        "operationId": "getPublicPostBySlug",
+        "tags": ["Discovery"],
+        "parameters": [
+          { "name": "slug", "in": "path", "required": true, "schema": { "type": "string", "maxLength": 160 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Published article detail",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PublicPostDetailDto" } } }
+          },
+          "301": { "description": "Permanent redirect to current slug" },
+          "404": { "$ref": "#/components/responses/ProblemDetailsResponse" }
+        }
+      }
+    },
+    "/api/v1/discovery/search": {
+      "get": {
+        "operationId": "searchPublicContent",
+        "tags": ["Discovery"],
+        "parameters": [
+          { "name": "q", "in": "query", "required": true, "schema": { "type": "string", "minLength": 1, "maxLength": 100 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 20, "default": 10 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Command palette search results",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/SearchResultDto" } }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analytics/events": {
+      "post": {
+        "operationId": "ingestAnalyticsEvent",
+        "tags": ["Analytics"],
+        "summary": "Privacy-first reader beacon ingestion",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AnalyticsBeaconRequest" } } }
+        },
+        "responses": {
+          "202": { "description": "Accepted" },
+          "400": { "$ref": "#/components/responses/ProblemDetailsResponse" },
+          "429": { "$ref": "#/components/responses/ProblemDetailsResponse" }
+        }
+      }
+    },
+    "/api/v1/analytics/dashboard": {
+      "get": {
+        "operationId": "getAnalyticsDashboard",
+        "tags": ["Analytics"],
+        "parameters": [
+          { "name": "days", "in": "query", "schema": { "type": "integer", "enum": [7, 30, 90], "default": 30 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Admin KPI dashboard metrics",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AnalyticsDashboardDto" } } }
+          },
+          "403": { "$ref": "#/components/responses/ProblemDetailsResponse" }
+        }
+      }
+    },
+    "/api/v1/settings/site": {
+      "get": {
+        "operationId": "getSiteSettings",
+        "tags": ["Settings"],
+        "responses": {
+          "200": {
+            "description": "Site settings",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SiteSettingsDto" } } }
+          }
+        }
+      },
+      "put": {
+        "operationId": "updateSiteSettings",
+        "tags": ["Settings"],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SiteSettingsDto" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated site settings",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SiteSettingsDto" } } }
+          },
+          "403": { "$ref": "#/components/responses/ProblemDetailsResponse" }
+        }
+      }
+    },
+    "/api/v1/rbac/api-keys": {
+      "get": {
+        "operationId": "listApiKeys",
+        "tags": ["RBAC"],
+        "responses": {
+          "200": {
+            "description": "Scoped API key metadata (hashes never returned)",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/ApiKeySummaryDto" } }
+              }
+            }
+          },
+          "403": { "$ref": "#/components/responses/ProblemDetailsResponse" }
+        }
+      }
+    },
+    "/api/v1/ops/health-summary": {
+      "get": {
+        "operationId": "getOpsHealthSummary",
+        "tags": ["Ops"],
+        "responses": {
+          "200": {
+            "description": "TenantAdmin operations & backup health summary",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/OpsHealthSummaryDto" } } }
+          },
+          "403": { "$ref": "#/components/responses/ProblemDetailsResponse" }
+        }
+      }
+    },
+    "/api/v1/ops/audit-logs": {
+      "get": {
+        "operationId": "listAuditLogs",
+        "tags": ["Ops"],
+        "parameters": [
+          { "name": "action", "in": "query", "schema": { "type": "string", "maxLength": 80 } },
+          { "name": "cursor", "in": "query", "schema": { "type": "string" } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 50 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Immutable security & audit logs",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuditLogListResponse" } } }
+          },
+          "403": { "$ref": "#/components/responses/ProblemDetailsResponse" }
+        }
+      }
+    }
+  },
+  "components": {
+    "responses": {
+      "ProblemDetailsResponse": {
+        "description": "RFC 9457 ProblemDetails error",
+        "content": {
+          "application/problem+json": {
+            "schema": { "$ref": "#/components/schemas/ProblemDetails" }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "ProblemDetails": {
+        "type": "object",
+        "required": ["title", "status"],
+        "properties": {
+          "type": { "type": "string" },
+          "title": { "type": "string" },
+          "status": { "type": "integer" },
+          "detail": { "type": "string" },
+          "instance": { "type": "string" },
+          "traceId": { "type": "string" },
+          "errorCode": { "type": "string" },
+          "errors": {
+            "type": "object",
+            "additionalProperties": { "type": "array", "items": { "type": "string" } }
+          }
+        }
+      },
+      "PostStatus": {
+        "type": "string",
+        "enum": ["Draft", "Scheduled", "Published", "Archived"]
+      },
+      "PostSummaryDto": {
+        "type": "object",
+        "required": ["id", "title", "slug", "excerpt", "status", "readingTimeMinutes", "tags", "updatedAtUtc"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "title": { "type": "string" },
+          "slug": { "type": "string" },
+          "excerpt": { "type": "string" },
+          "coverImageUrl": { "type": ["string", "null"] },
+          "status": { "$ref": "#/components/schemas/PostStatus" },
+          "readingTimeMinutes": { "type": "integer" },
+          "seriesSlug": { "type": ["string", "null"] },
+          "tags": { "type": "array", "items": { "type": "string" } },
+          "publishedAtUtc": { "type": ["string", "null"], "format": "date-time" },
+          "updatedAtUtc": { "type": "string", "format": "date-time" },
+          "hasInteractiveQuiz": { "type": "boolean" }
+        }
+      },
+      "PostDetailDto": {
+        "allOf": [
+          { "$ref": "#/components/schemas/PostSummaryDto" },
+          {
+            "type": "object",
+            "required": ["markdownBody", "rowVersion"],
+            "properties": {
+              "markdownBody": { "type": "string" },
+              "seoTitle": { "type": ["string", "null"] },
+              "seoDescription": { "type": ["string", "null"] },
+              "ogImageUrl": { "type": ["string", "null"] },
+              "scheduledForUtc": { "type": ["string", "null"], "format": "date-time" },
+              "rowVersion": { "type": "string" }
+            }
+          }
+        ]
+      },
+      "PublicPostDetailDto": {
+        "allOf": [
+          { "$ref": "#/components/schemas/PostSummaryDto" },
+          {
+            "type": "object",
+            "required": ["markdownBody", "canonicalUrl"],
+            "properties": {
+              "markdownBody": { "type": "string" },
+              "canonicalUrl": { "type": "string" },
+              "seoTitle": { "type": ["string", "null"] },
+              "seoDescription": { "type": ["string", "null"] }
+            }
+          }
+        ]
+      },
+      "PostListResponse": {
+        "type": "object",
+        "required": ["items"],
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/PostSummaryDto" } },
+          "nextCursor": { "type": ["string", "null"] }
+        }
+      },
+      "CreatePostRequest": {
+        "type": "object",
+        "required": ["title", "slug", "excerpt", "markdownBody"],
+        "additionalProperties": false,
+        "properties": {
+          "title": { "type": "string", "minLength": 3, "maxLength": 160 },
+          "slug": { "type": "string", "minLength": 2, "maxLength": 160 },
+          "excerpt": { "type": "string", "minLength": 10, "maxLength": 320 },
+          "markdownBody": { "type": "string", "minLength": 1 },
+          "tags": { "type": "array", "items": { "type": "string" } },
+          "seriesSlug": { "type": ["string", "null"] }
+        }
+      },
+      "UpdatePostRequest": {
+        "type": "object",
+        "required": ["title", "slug", "excerpt", "markdownBody", "rowVersion"],
+        "additionalProperties": false,
+        "properties": {
+          "title": { "type": "string", "minLength": 3, "maxLength": 160 },
+          "slug": { "type": "string", "minLength": 2, "maxLength": 160 },
+          "excerpt": { "type": "string", "minLength": 10, "maxLength": 320 },
+          "markdownBody": { "type": "string", "minLength": 1 },
+          "seoTitle": { "type": ["string", "null"], "maxLength": 160 },
+          "seoDescription": { "type": ["string", "null"], "maxLength": 320 },
+          "tags": { "type": "array", "items": { "type": "string" } },
+          "rowVersion": { "type": "string" }
+        }
+      },
+      "PublishPostRequest": {
+        "type": "object",
+        "required": ["rowVersion"],
+        "additionalProperties": false,
+        "properties": {
+          "scheduledForUtc": { "type": ["string", "null"], "format": "date-time" },
+          "rowVersion": { "type": "string" }
+        }
+      },
+      "PostRevisionDto": {
+        "type": "object",
+        "required": ["id", "versionNumber", "authorName", "createdAtUtc", "summary"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "versionNumber": { "type": "integer" },
+          "authorName": { "type": "string" },
+          "summary": { "type": "string" },
+          "createdAtUtc": { "type": "string", "format": "date-time" }
+        }
+      },
+      "SeriesDto": {
+        "type": "object",
+        "required": ["id", "title", "slug", "description", "postCount"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "title": { "type": "string" },
+          "slug": { "type": "string" },
+          "description": { "type": "string" },
+          "postCount": { "type": "integer" }
+        }
+      },
+      "TagDto": {
+        "type": "object",
+        "required": ["name", "slug", "postCount"],
+        "properties": {
+          "name": { "type": "string" },
+          "slug": { "type": "string" },
+          "postCount": { "type": "integer" }
+        }
+      },
+      "SlugRedirectDto": {
+        "type": "object",
+        "required": ["id", "sourcePath", "targetPath", "statusCode", "hitCount", "createdAtUtc"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "sourcePath": { "type": "string" },
+          "targetPath": { "type": "string" },
+          "statusCode": { "type": "integer", "enum": [301, 302] },
+          "hitCount": { "type": "integer" },
+          "createdAtUtc": { "type": "string", "format": "date-time" }
+        }
+      },
+      "CreateSlugRedirectRequest": {
+        "type": "object",
+        "required": ["sourcePath", "targetPath"],
+        "additionalProperties": false,
+        "properties": {
+          "sourcePath": { "type": "string", "maxLength": 256 },
+          "targetPath": { "type": "string", "maxLength": 256 }
+        }
+      },
+      "MediaAssetDto": {
+        "type": "object",
+        "required": ["id", "fileName", "contentType", "sizeBytes", "url", "createdAtUtc"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "fileName": { "type": "string" },
+          "contentType": { "type": "string" },
+          "sizeBytes": { "type": "integer" },
+          "altText": { "type": ["string", "null"] },
+          "url": { "type": "string" },
+          "isSanitizedSvg": { "type": "boolean" },
+          "createdAtUtc": { "type": "string", "format": "date-time" }
+        }
+      },
+      "MediaAssetListResponse": {
+        "type": "object",
+        "required": ["items"],
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/MediaAssetDto" } },
+          "nextCursor": { "type": ["string", "null"] }
+        }
+      },
+      "SubscriberStatus": {
+        "type": "string",
+        "enum": ["Pending", "Confirmed", "Unsubscribed"]
+      },
+      "SubscriberDto": {
+        "type": "object",
+        "required": ["id", "email", "status", "tags", "createdAtUtc"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "email": { "type": "string", "format": "email" },
+          "status": { "$ref": "#/components/schemas/SubscriberStatus" },
+          "tags": { "type": "array", "items": { "type": "string" } },
+          "confirmedAtUtc": { "type": ["string", "null"], "format": "date-time" },
+          "createdAtUtc": { "type": "string", "format": "date-time" }
+        }
+      },
+      "SubscriberListResponse": {
+        "type": "object",
+        "required": ["items"],
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/SubscriberDto" } },
+          "nextCursor": { "type": ["string", "null"] }
+        }
+      },
+      "SubscribeRequest": {
+        "type": "object",
+        "required": ["email"],
+        "additionalProperties": false,
+        "properties": {
+          "email": { "type": "string", "format": "email", "maxLength": 254 },
+          "name": { "type": ["string", "null"], "maxLength": 120 }
+        }
+      },
+      "SubscribeResponse": {
+        "type": "object",
+        "required": ["message"],
+        "properties": {
+          "message": { "type": "string" }
+        }
+      },
+      "InquiryStatus": {
+        "type": "string",
+        "enum": ["New", "Replied", "Closed"]
+      },
+      "ContactInquiryDto": {
+        "type": "object",
+        "required": ["id", "name", "email", "subject", "message", "status", "createdAtUtc"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "name": { "type": "string" },
+          "email": { "type": "string", "format": "email" },
+          "subject": { "type": "string" },
+          "message": { "type": "string" },
+          "status": { "$ref": "#/components/schemas/InquiryStatus" },
+          "createdAtUtc": { "type": "string", "format": "date-time" }
+        }
+      },
+      "CreateContactInquiryRequest": {
+        "type": "object",
+        "required": ["name", "email", "subject", "message"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+          "email": { "type": "string", "format": "email", "maxLength": 254 },
+          "subject": { "type": "string", "minLength": 3, "maxLength": 160 },
+          "message": { "type": "string", "minLength": 10, "maxLength": 2000 }
+        }
+      },
+      "SearchResultDto": {
+        "type": "object",
+        "required": ["id", "title", "slug", "kind", "snippet"],
+        "properties": {
+          "id": { "type": "string" },
+          "title": { "type": "string" },
+          "slug": { "type": "string" },
+          "kind": { "type": "string", "enum": ["Post", "Series", "Page"] },
+          "snippet": { "type": "string" }
+        }
+      },
+      "AnalyticsBeaconRequest": {
+        "type": "object",
+        "required": ["eventType", "path"],
+        "additionalProperties": false,
+        "properties": {
+          "eventType": { "type": "string", "enum": ["PageView", "QuizComplete", "CodeCopy", "Bookmark"] },
+          "path": { "type": "string", "maxLength": 256 },
+          "postSlug": { "type": ["string", "null"], "maxLength": 160 },
+          "referrerHost": { "type": ["string", "null"], "maxLength": 128 }
+        }
+      },
+      "AnalyticsDashboardDto": {
+        "type": "object",
+        "required": ["totalViews", "uniqueReaders", "confirmedSubscribers", "openInquiries", "topPosts"],
+        "properties": {
+          "totalViews": { "type": "integer" },
+          "uniqueReaders": { "type": "integer" },
+          "confirmedSubscribers": { "type": "integer" },
+          "openInquiries": { "type": "integer" },
+          "topPosts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["slug", "title", "views", "avgCompletionRate"],
+              "properties": {
+                "slug": { "type": "string" },
+                "title": { "type": "string" },
+                "views": { "type": "integer" },
+                "avgCompletionRate": { "type": "number" }
+              }
+            }
+          }
+        }
+      },
+      "SiteSettingsDto": {
+        "type": "object",
+        "required": ["siteTitle", "tagline", "canonicalBaseUrl", "enableNewsletter", "enableDiscoveryLlmsTxt"],
+        "properties": {
+          "siteTitle": { "type": "string", "maxLength": 120 },
+          "tagline": { "type": "string", "maxLength": 240 },
+          "canonicalBaseUrl": { "type": "string", "format": "uri" },
+          "defaultOgImageUrl": { "type": ["string", "null"] },
+          "enableNewsletter": { "type": "boolean" },
+          "enableDiscoveryLlmsTxt": { "type": "boolean" }
+        }
+      },
+      "ApiKeySummaryDto": {
+        "type": "object",
+        "required": ["id", "name", "prefix", "scopes", "isRevoked", "createdAtUtc"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "name": { "type": "string" },
+          "prefix": { "type": "string" },
+          "scopes": { "type": "array", "items": { "type": "string" } },
+          "isRevoked": { "type": "boolean" },
+          "lastUsedAtUtc": { "type": ["string", "null"], "format": "date-time" },
+          "createdAtUtc": { "type": "string", "format": "date-time" }
+        }
+      },
+      "OpsHealthSummaryDto": {
+        "type": "object",
+        "required": ["databaseStatus", "redisStatus", "outboxDeadLetterCount", "lastBackupAtUtc", "lastRestoreDrillStatus"],
+        "properties": {
+          "databaseStatus": { "type": "string", "enum": ["Healthy", "Degraded", "Unhealthy"] },
+          "redisStatus": { "type": "string", "enum": ["Healthy", "Degraded", "Unhealthy"] },
+          "outboxDeadLetterCount": { "type": "integer" },
+          "lastBackupAtUtc": { "type": ["string", "null"], "format": "date-time" },
+          "lastRestoreDrillStatus": { "type": "string", "enum": ["Passed", "Failed", "Pending"] }
+        }
+      },
+      "AuditLogDto": {
+        "type": "object",
+        "required": ["id", "actorEmail", "action", "resourceType", "status", "traceId", "occurredAtUtc"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "actorEmail": { "type": "string" },
+          "action": { "type": "string" },
+          "resourceType": { "type": "string" },
+          "resourceId": { "type": ["string", "null"] },
+          "status": { "type": "string", "enum": ["Success", "Denied", "Failure"] },
+          "traceId": { "type": "string" },
+          "occurredAtUtc": { "type": "string", "format": "date-time" }
+        }
+      },
+      "AuditLogListResponse": {
+        "type": "object",
+        "required": ["items"],
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/AuditLogDto" } },
+          "nextCursor": { "type": ["string", "null"] }
+        }
+      }
+    }
+  }
+}

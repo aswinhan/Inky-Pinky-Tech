@@ -1,0 +1,18 @@
+project: InkyPinkyTech
+schema: spec-driven
+context: |
+  Personal developer blog, portfolio, interactive learning platform, and Admin CMS/CRM.
+  Stack: .NET 10 Clean Slice Modular Monolith (Publishing, Media, Audience, Discovery, Analytics),
+  Duende BFF + YARP with dynamic SEO/<head> injection, SQL Server 2025, Vanilla HybridCache + Redis L2,
+  React 19 + TypeScript + TanStack Router/Query + Base UI + Strict Semantic Tailwind v4 + Zustand.
+rules:
+  proposal:
+    - Classify Risk Tier (Tier 2 or Tier 3) and state explicit Out-of-Scope fence.
+    - Note impact on Public Blog SEO (OG/JSON-LD/llms.txt) and Admin CMS/CRM separately.
+  design:
+    - Enforce 2-project Clean Slice module boundaries and private SQL schemas.
+    - Specify EF Core 10 HasMaxLength constants, Named Query Filters, and Outbox events.
+    - Verify all 18 Vibe-Coded Security Holes affected by the change.
+  tasks:
+    - Include Aspire.Hosting.Testing positive + negative 403/BOLA/strict-JSON test tasks.
+    - Include OpenAPI regen, Vitest + MSW v2 + vitest-axe, and Postman sync tasks.

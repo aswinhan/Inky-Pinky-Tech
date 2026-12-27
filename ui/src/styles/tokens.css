@@ -1,0 +1,123 @@
+/* ============================================================================
+ * Inky Pinky Tech — Locked 60-30-10 Semantic Design Tokens
+ * Source of Truth: /DESIGN.md (Material Design 3 × 60-30-10)
+ *
+ * Light Mode (Default): Linen (#F1ECE3), Navy (#14213D), Amber (#FFB020)
+ * Dark Mode (.dark):    Midnight Navy (#0E172B), Linen (#F1ECE3), Amber (#FFB020)
+ *
+ * CONTRAST LAW: Amber (#FFB020) surfaces ALWAYS use Deep Navy (#14213D) text/icons
+ *               (7.9:1 WCAG AAA) — NEVER white text on Amber.
+ * ============================================================================ */
+
+:root {
+  /* 60% Main Canvas & Tonal Surfaces */
+  --surface-canvas: #F1ECE3;
+  --surface-chrome: #EAE3D5;
+  --surface-card: #FAF7F2;
+  --surface-muted: #E3DBCC;
+  --surface-overlay: rgba(250, 247, 242, 0.96);
+  --surface-code: #14213D;
+  --surface-footer: #14213D;
+
+  /* 30% Secondary Structure & Typography */
+  --text-primary: #14213D;
+  --text-muted: #4A5568;
+  --text-on-code: #F1ECE3;
+  --text-on-footer: #F1ECE3;
+  --text-on-footer-muted: #B8C1D1;
+
+  /* Outlines & Borders */
+  --border-subtle: #DDD5C7;
+  --border-strong: #8F8777;
+
+  /* 10% Accent — Amber (Always Navy foreground!) */
+  --action-primary: #FFB020;
+  --action-primary-hover: #F5A30A;
+  --action-primary-fg: #14213D;
+
+  /* Secondary Navy Action */
+  --action-secondary: #14213D;
+  --action-secondary-hover: #1E3158;
+  --action-secondary-fg: #FAF7F2;
+
+  /* Semantic Status */
+  --status-success: #15803D;
+  --status-success-bg: #DCFCE7;
+  --status-warning: #B45309;
+  --status-warning-bg: #FEF3C7;
+  --status-danger: #B91C1C;
+  --status-danger-bg: #FEE2E2;
+  --status-info: #1D4ED8;
+  --status-info-bg: #DBEAFE;
+
+  /* Charts */
+  --chart-1: #14213D;
+  --chart-2: #FFB020;
+  --chart-3: #15803D;
+
+  /* Focus & Material Elevation */
+  --focus-ring: #14213D;
+  --elevation-card: 0 2px 8px rgba(20, 33, 61, 0.06);
+  --elevation-raised: 0 8px 24px rgba(20, 33, 61, 0.10);
+  --elevation-modal: 0 20px 50px rgba(20, 33, 61, 0.20);
+  --backdrop-scrim: rgba(14, 23, 43, 0.55);
+
+  /* Radii & Motion */
+  --radius-card: 1rem;
+  --radius-card-lg: 1.25rem;
+  --radius-pill: 9999px;
+}
+
+.dark {
+  /* Inverted 60% Main Canvas & Tonal Surfaces */
+  --surface-canvas: #0E172B;
+  --surface-chrome: #111C33;
+  --surface-card: #14213D;
+  --surface-muted: #1B2B4C;
+  --surface-overlay: rgba(20, 33, 61, 0.96);
+  --surface-code: #090F1D;
+  --surface-footer: #090F1D;
+
+  /* Inverted 30% Typography */
+  --text-primary: #F1ECE3;
+  --text-muted: #B8C1D1;
+  --text-on-code: #F1ECE3;
+  --text-on-footer: #F1ECE3;
+  --text-on-footer-muted: #B8C1D1;
+
+  /* Outlines & Borders */
+  --border-subtle: #243456;
+  --border-strong: #53668D;
+
+  /* 10% Accent — Amber (Always Navy foreground, 7.9:1 AAA!) */
+  --action-primary: #FFB020;
+  --action-primary-hover: #FFC14D;
+  --action-primary-fg: #14213D;
+
+  /* Secondary Inverted Action */
+  --action-secondary: #F1ECE3;
+  --action-secondary-hover: #EAE3D5;
+  --action-secondary-fg: #14213D;
+
+  /* Semantic Status (Dark contrast-safe) */
+  --status-success: #4ADE80;
+  --status-success-bg: rgba(74, 222, 128, 0.14);
+  --status-warning: #FBBF24;
+  --status-warning-bg: rgba(251, 191, 36, 0.14);
+  --status-danger: #F87171;
+  --status-danger-bg: rgba(248, 113, 113, 0.14);
+  --status-info: #60A5FA;
+  --status-info-bg: rgba(96, 165, 250, 0.14);
+
+  /* Charts */
+  --chart-1: #F1ECE3;
+  --chart-2: #FFB020;
+  --chart-3: #4ADE80;
+
+  /* Focus & Material Elevation */
+  --focus-ring: #FFB020;
+  --elevation-card: 0 2px 10px rgba(0, 0, 0, 0.30);
+  --elevation-raised: 0 10px 28px rgba(0, 0, 0, 0.42);
+  --elevation-modal: 0 24px 60px rgba(0, 0, 0, 0.60);
+  --backdrop-scrim: rgba(9, 15, 29, 0.72);
+}

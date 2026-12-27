@@ -1,0 +1,29 @@
+# Cross-platform line-ending normalization (Pillar 3)
+# Default all text files to LF (safe for Linux Docker / Aspire containers)
+* text=auto eol=lf
+
+# Shell scripts must always use LF
+*.sh text eol=lf
+
+# Windows batch scripts use CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=lf
+
+# Binary assets
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.pdf binary
+*.zip binary
+*.gz binary
+*.bak binary
+*.dll binary
+*.exe binary
+*.pdb binary

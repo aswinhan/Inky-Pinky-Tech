@@ -1,0 +1,21 @@
+C4Container
+  title Container Architecture — Inky Pinky Tech (.NET Aspire & ACA)
+
+  Person(user, "Reader / Author Browser")
+
+  Container_Boundary(platform, "Inky Pinky Tech") {
+    Container(bff, "Duende BFF + YARP Host", ".NET 10 Chiseled", "Same-origin gateway, __Host- cookies, X-CSRF, Vite wwwroot + Dynamic SEO <head> injection")
+    Container(spa, "React 19 Interactive SPA", "Vite + TS + Base UI + Tailwind v4", "Public Blog (interactive learning widgets) + /admin CMS/CRM (TanStack Router, Query, Zustand)")
+    Container(api, "Clean Slice Modular Monolith API", ".NET 10 Chiseled", "Modules: Publishing, Media, Audience, Discovery, Analytics + Outbox Workers")
+    Container(migrator, "MigrationWorker (Dev/CI Bundle)", ".NET 10", "Applies schema-scoped EF Core 10 migrations + gated dev seeds")
+    ContainerDb(sql, "SQL Server 2025", "5 Private Schemas", "[publishing], [media], [audience], [discovery], [analytics] + Outbox/Inbox tables")
+    ContainerDb(redis, "Redis", "L2 Cache & Rate Limits", "Vanilla HybridCache L2, RedisRateLimiting, BFF Ticket Store")
+  }
+
+  Rel(user, bff, "All browser & crawler traffic", "HTTPS")
+  Rel(bff, spa, "Serves static assets & SEO-injected index.html", "wwwroot")
+  Rel(bff, api, "Proxies /api/v1/* (attaches Bearer JWT for /admin)", "YARP / HTTPS")
+  Rel(api, sql, "EF Core 10 Named Query Filters & Outbox", "TDS / TLS")
+  Rel(api, redis, "HybridCache L2 & Distributed Rate Limiting", "RESP / TLS")
+  Rel(bff, redis, "Distributed BFF Session Ticket Store & SEO cache", "RESP / TLS")
+  Rel(migrator, sql, "Schema migrations per module", "TDS / TLS")

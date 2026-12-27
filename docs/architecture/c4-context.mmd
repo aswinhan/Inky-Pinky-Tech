@@ -1,0 +1,21 @@
+C4Context
+  title System Context — Inky Pinky Tech
+
+  Person(reader, "Developer Reader", "Reads interactive posts, runs quizzes, explores portfolio, subscribes")
+  Person(author, "Owner / Author (TenantAdmin)", "Writes posts, manages media, SEO, subscribers & leads")
+  System_Ext(crawlers, "Search, Social & AI Crawlers", "Google, LinkedIn, X, Discord, LLM engines reading OG/JSON-LD/llms.txt")
+
+  System(ipt, "Inky Pinky Tech Platform", ".NET 10 Clean Slice Modular Monolith + Duende BFF + React 19 SPA")
+
+  System_Ext(idp, "OIDC Identity Provider", "Offline Keycloak (Local) / Microsoft Entra ID (Prod)")
+  System_Ext(email, "Transactional Email Provider", "Resend / Postmark / ACS for Double Opt-In & Contact notifications")
+  System_Ext(blob, "Azure Blob Storage / Azurite", "Private media & WORM-immutable SQL backup vault")
+  System_Ext(otel, "Azure Monitor / Aspire Dashboard", "OpenTelemetry traces, metrics & PII-redacted logs")
+
+  Rel(reader, ipt, "Reads interactive posts, subscribes, contacts", "HTTPS")
+  Rel(author, ipt, "Manages CMS/CRM via /admin", "HTTPS + __Host- Cookie + X-CSRF")
+  Rel(crawlers, ipt, "Fetches injected OG/JSON-LD, sitemap.xml, rss.xml, llms.txt", "HTTPS")
+  Rel(ipt, idp, "Authenticates Admin via OIDC + PKCE", "HTTPS")
+  Rel(ipt, email, "Dispatches double opt-in & lead alerts via Outbox", "HTTPS")
+  Rel(ipt, blob, "Stores validated media assets & encrypted backups", "Managed Identity")
+  Rel(ipt, otel, "Streams OTLP telemetry", "OTLP / HTTPS")
